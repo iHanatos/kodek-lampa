@@ -9,13 +9,16 @@
     }
 
     var PLUGIN_NAME = 'Kodek';
-    var PLUGIN_VERSION = '1.0.0';
+    var PLUGIN_VERSION = '1.1.0';
     var PLUGIN_COMPONENT = 'kodek';
 
     var STORAGE_KEYS = {
         SELECTED: 'kodek_selected_codecs',
         SHOW_UNVERIFIED: 'kodek_show_unverified',
-        CACHE: 'kodek_codec_cache_v1',
+        DEVICE_PROFILE: 'kodek_device_profile',
+        LANG_COUPLING: 'kodek_lang_coupling',
+        LANG_SELECTED: 'kodek_lang_selected',
+        CACHE: 'kodek_codec_cache_v2',
         DEBUG: 'kodek_debug_mode',
         NATIVE_API_BLACKLIST: 'kodek_native_api_unsupported_v1'
     };
@@ -33,7 +36,7 @@
         TORRSERVER_FFP_TIMEOUT_MS: 12000,
         MAX_CONCURRENT_REQUESTS: 2,
         MAX_MANUAL_PROBE_ITEMS: 10,
-        DEFAULT_PUBLIC_JACRED: 'https://jac.red'
+        DEFAULT_PUBLIC_JACRED: 'https://jacred.su'
     };
 
     var BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -70,6 +73,100 @@
         }
     }
     rebuildCodecMap();
+
+    /**
+     * Built-in TV / device audio codec compatibility presets.
+     * Selecting a TV profile automatically applies its supported codecs and hides unsupported ones.
+     * Extensible at runtime via Lampa.Kodek.registerDeviceProfile(def).
+     */
+    var DEVICE_PROFILES = [
+        {
+            id: 'lg_oled_2025',
+            title: 'LG OLED 2025–2026 (G5 / C5 / B5 / M5)',
+            short: 'LG G5/C5',
+            description: 'webOS 25+: без DTS / DTS-HD / DTS:X и внутреннего TrueHD',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'lg_oled_2020_2022',
+            title: 'LG OLED / NanoCell 2020–2022 (CX / C1 / G1 / C2 / G2)',
+            short: 'LG CX–G2',
+            description: 'webOS 5–22: без DTS / DTS-HD / DTS:X и внутреннего TrueHD',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'lg_oled_2023_2024',
+            title: 'LG OLED 2023–2024 (C3 / G3 / C4 / G4)',
+            short: 'LG C3–G4',
+            description: 'webOS 23–24: поддержка Dolby и DTS, без внутреннего TrueHD',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'dts', 'dts_hd_ma', 'dts_hd_hr', 'dts_x', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'samsung_tizen',
+            title: 'Samsung Smart TV (Tizen: QLED / Neo QLED / S90 / S95)',
+            short: 'Samsung',
+            description: 'Tizen 2018+: без DTS / DTS-HD / DTS:X, TrueHD и MKV Opus',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'flac', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'sony_bravia',
+            title: 'Sony Bravia (Google TV / Android TV)',
+            short: 'Sony Bravia',
+            description: 'Поддержка Dolby и DTS, без внутреннего декодирования TrueHD',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'dts', 'dts_hd_ma', 'dts_hd_hr', 'dts_x', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'hisense_tcl_nodts',
+            title: 'Hisense / TCL / Philips (ТВ без DTS)',
+            short: 'ТВ без DTS',
+            description: 'Без DTS / DTS-HD / DTS:X и TrueHD · AC3, E-AC3, AAC, FLAC, Opus, PCM, MP3',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'apple_tv_native',
+            title: 'Apple TV 4K (tvOS — встроенный плеер)',
+            short: 'Apple TV',
+            description: 'Без DTS, TrueHD, Opus и Vorbis · AC3, E-AC3, AAC, FLAC, PCM, MP3',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'flac', 'pcm', 'mp3', 'mpeg_audio']
+        },
+        {
+            id: 'dolby_only',
+            title: 'Только Dolby Digital (AC3 / E-AC3 — саундбар / ARC)',
+            short: 'AC3 / E-AC3',
+            description: 'Максимальная совместимость 5.1 / Atmos по ARC и оптике',
+            codecs: ['ac3', 'eac3']
+        },
+        {
+            id: 'avr_all',
+            title: 'Android TV + Ресивер / Саундбар (все форматы)',
+            short: 'Все кодеки',
+            description: 'Поддерживаются все 15 кодеков (отключает фильтрацию по кодекам)',
+            codecs: ['ac3', 'eac3', 'aac', 'aac_lc', 'dts', 'dts_hd_ma', 'dts_hd_hr', 'dts_x', 'truehd', 'flac', 'opus', 'vorbis', 'pcm', 'mp3', 'mpeg_audio']
+        }
+    ];
+
+    var DEVICE_PROFILE_MAP = {};
+
+    function rebuildDeviceProfileMap() {
+        DEVICE_PROFILE_MAP = {};
+        for (var i = 0; i < DEVICE_PROFILES.length; i++) {
+            DEVICE_PROFILE_MAP[DEVICE_PROFILES[i].id] = DEVICE_PROFILES[i];
+        }
+    }
+    rebuildDeviceProfileMap();
+
+    /**
+     * Supported audio track languages for track-level codec+language coupling.
+     */
+    var SUPPORTED_LANGUAGES = [
+        { id: 'rus', title: 'Русский (RUS)',    short: 'RUS' },
+        { id: 'eng', title: 'Английский (ENG)', short: 'ENG' }
+    ];
+
+    var LANGUAGE_MAP = {
+        rus: SUPPORTED_LANGUAGES[0],
+        eng: SUPPORTED_LANGUAGES[1]
+    };
 
     // =========================================================================
     // Utilities & Safe Logging
@@ -122,7 +219,7 @@
     function normalizeBaseUrl(url) {
         url = trimStr(url || '');
         if (!url) return '';
-        url = url.replace('jacred.xyz', 'jac.red');
+        url = url.replace('jacred.xyz', 'jacred.su');
         if (!/^https?:\/\//i.test(url)) {
             var proto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'https:') ? 'https://' : 'http://';
             url = proto + url;
@@ -402,6 +499,7 @@
                     rc: tr.rawCodec,
                     ch: tr.channels,
                     l: tr.language,
+                    lc: tr.langCode || normalizeTrackLanguage(tr.language, tr.title),
                     t: tr.title ? shortText(tr.title, 48) : '',
                     br: tr.bitrate || 0,
                     sf: tr.sampleFmt || ''
@@ -524,15 +622,142 @@
         return !!show;
     }
 
+    function getDeviceProfileId() {
+        var L = getLampa();
+        if (!L || !L.Storage) return '';
+        var id = trimStr(String(L.Storage.get(STORAGE_KEYS.DEVICE_PROFILE, '') || ''));
+        return hasOwn(DEVICE_PROFILE_MAP, id) ? id : '';
+    }
+
+    function setDeviceProfileId(id) {
+        var clean = (id && hasOwn(DEVICE_PROFILE_MAP, id)) ? id : '';
+        var L = getLampa();
+        if (L && L.Storage) {
+            L.Storage.set(STORAGE_KEYS.DEVICE_PROFILE, clean);
+        }
+        return clean;
+    }
+
+    function getActiveDeviceProfile() {
+        var id = getDeviceProfileId();
+        return id ? DEVICE_PROFILE_MAP[id] : null;
+    }
+
     /**
-     * Filtering is active ONLY when at least one codec is selected AND not all codecs are selected.
-     * - 0 selected: no restriction (all torrents shown)
-     * - All codecs selected: per specification Scenario 3, audio codec filtering is disabled (all torrents shown)
-     * - 1..N-1 selected: OR filtering is active
+     * Applies a TV/device codec preset (or clears it when id is empty/'off').
+     */
+    function applyDeviceProfile(id) {
+        if (!id || id === 'off' || !hasOwn(DEVICE_PROFILE_MAP, id)) {
+            setDeviceProfileId('');
+            setSelectedCodecs([]);
+            return null;
+        }
+        var profile = DEVICE_PROFILE_MAP[id];
+        setDeviceProfileId(profile.id);
+        setSelectedCodecs(profile.codecs.slice());
+        return profile;
+    }
+
+    function getLangCouplingEnabled() {
+        var L = getLampa();
+        if (!L || !L.Storage) return false;
+        var val = L.Storage.get(STORAGE_KEYS.LANG_COUPLING, 'false');
+        return val === true || val === 'true' || val === 1 || val === '1';
+    }
+
+    function setLangCouplingEnabled(enabled) {
+        var flag = !!enabled;
+        var L = getLampa();
+        if (L && L.Storage) {
+            L.Storage.set(STORAGE_KEYS.LANG_COUPLING, flag);
+        }
+        if (flag && getSelectedLanguages().length === 0) {
+            setSelectedLanguages(['rus']);
+        }
+        return flag;
+    }
+
+    function getSelectedLanguages() {
+        var L = getLampa();
+        if (!L || !L.Storage) return ['rus'];
+        var raw = L.Storage.get(STORAGE_KEYS.LANG_SELECTED, '["rus"]');
+        if (!isArray(raw)) return ['rus'];
+        var out = [];
+        for (var i = 0; i < raw.length; i++) {
+            var code = String(raw[i] || '').toLowerCase();
+            if (hasOwn(LANGUAGE_MAP, code) && out.indexOf(code) === -1) {
+                out.push(code);
+            }
+        }
+        return out;
+    }
+
+    function setSelectedLanguages(list) {
+        var out = [];
+        if (isArray(list)) {
+            for (var i = 0; i < list.length; i++) {
+                var code = String(list[i] || '').toLowerCase();
+                if (hasOwn(LANGUAGE_MAP, code) && out.indexOf(code) === -1) {
+                    out.push(code);
+                }
+            }
+        }
+        var L = getLampa();
+        if (L && L.Storage) {
+            L.Storage.set(STORAGE_KEYS.LANG_SELECTED, out);
+        }
+        return out;
+    }
+
+    function getCurrentLangOptions() {
+        return {
+            enabled: getLangCouplingEnabled(),
+            languages: getSelectedLanguages()
+        };
+    }
+
+    /**
+     * Codec filtering is active ONLY when 1..N-1 codecs are selected.
+     * - 0 selected: no codec restriction
+     * - All codecs selected: per specification Scenario 3, codec filtering is disabled
      */
     function isAudioFilterActive(selectedOpt) {
         var sel = isArray(selectedOpt) ? selectedOpt : getSelectedCodecs();
         return sel.length > 0 && sel.length < CODEC_REGISTRY.length;
+    }
+
+    function isLangFilterActive(langOpt) {
+        var opts = langOpt || getCurrentLangOptions();
+        return !!(opts && opts.enabled && isArray(opts.languages) && opts.languages.length > 0);
+    }
+
+    function isAnyKodekFilterActive(selectedOpt, langOpt) {
+        return isAudioFilterActive(selectedOpt) || isLangFilterActive(langOpt);
+    }
+
+    /**
+     * Normalizes an ffprobe audio stream's language from its own container metadata
+     * (tags.language first, falling back to stream's own tags.title when language is absent/und).
+     */
+    function normalizeTrackLanguage(rawLang, rawTitle) {
+        var l = trimStr(String(rawLang || '')).toLowerCase();
+        if (l && l !== 'und' && l !== 'unknown' && l !== 'none') {
+            if (l === 'rus' || l === 'ru' || l === 'russian' || l.indexOf('ru-') === 0 || l.indexOf('ru_') === 0) return 'rus';
+            if (l === 'eng' || l === 'en' || l === 'english' || l.indexOf('en-') === 0 || l.indexOf('en_') === 0) return 'eng';
+            if (l === 'ukr' || l === 'uk' || l === 'ukrainian') return 'ukr';
+            return l;
+        }
+        var t = trimStr(String(rawTitle || ''));
+        if (t) {
+            var tl = t.toLowerCase();
+            if (/\b(rus|russian|русский|рус|дубляж|дублирован)\b/i.test(tl) || /[а-яё]{3,}/i.test(t)) {
+                if (!/\b(ukr|ukrainian|украин|укр)\b/i.test(tl)) return 'rus';
+            }
+            if (/\b(eng|english|original)\b/i.test(tl)) {
+                return 'eng';
+            }
+        }
+        return '';
     }
 
     // =========================================================================
@@ -641,6 +866,7 @@
             channelLayout: stream.channel_layout || '',
             bitrate: bitrate,
             language: language,
+            langCode: normalizeTrackLanguage(language, tagTitle),
             title: tagTitle
         };
     }
@@ -787,25 +1013,66 @@
     }
 
     // =========================================================================
-    // OR Filtering Logic
+    // OR Filtering Logic + Optional Track-Level Language Coupling
     // =========================================================================
 
+    function getTrackCodecs(tr) {
+        if (!tr || typeof tr !== 'object') return [];
+        if (isArray(tr.codecs)) return tr.codecs;
+        if (isArray(tr.c)) return tr.c;
+        return [];
+    }
+
+    function getTrackLangCode(tr) {
+        if (!tr || typeof tr !== 'object') return '';
+        if (typeof tr.langCode === 'string' && tr.langCode) return tr.langCode;
+        if (typeof tr.lc === 'string' && tr.lc) return tr.lc;
+        return normalizeTrackLanguage(tr.language || tr.l, tr.title || tr.t);
+    }
+
+    function trackMatchesCodecs(tr, selectedCodecs) {
+        var tc = getTrackCodecs(tr);
+        for (var i = 0; i < tc.length; i++) {
+            if (selectedCodecs.indexOf(tc[i]) !== -1) return true;
+        }
+        return false;
+    }
+
     /**
-     * Evaluates whether a torrent passes the audio codec filter.
+     * Evaluates whether a torrent passes Kodek's audio codec (and optional language-coupled) filter.
      * Rules:
-     * - If 0 codecs selected OR all codecs selected -> filter disabled -> true
+     * - If codec filter is OFF (0 or all codecs) AND language coupling is OFF -> true
      * - If torrent is 'unverified' -> governed strictly by showUnverified setting (true by default)
      * - If torrent is 'verified':
      *   - Unknown codecs are NEVER treated as compatible
-     *   - OR logic across ALL audio tracks: returns true if ANY track codec is in selectedCodecs
+     *   - When language coupling is OFF: OR logic across ALL audio tracks (any track has a selected codec)
+     *   - When language coupling is ON: requires at least ONE single audio track that SIMULTANEOUSLY
+     *     has a selected language (e.g. RUS / ENG) AND a supported codec (when codec filter is active)
      */
-    function passesAudioFilter(analysis, selectedCodecs, showUnverified) {
-        if (!isAudioFilterActive(selectedCodecs)) {
+    function passesAudioFilter(analysis, selectedCodecs, showUnverified, langOptions) {
+        var codecActive = isAudioFilterActive(selectedCodecs);
+        var langActive = !!(langOptions && langOptions.enabled && isArray(langOptions.languages) && langOptions.languages.length > 0);
+
+        if (!codecActive && !langActive) {
             return true;
         }
 
         if (!analysis || analysis.status !== 'verified') {
             return !!showUnverified;
+        }
+
+        if (langActive) {
+            var tracks = isArray(analysis.tracks) ? analysis.tracks : [];
+            if (tracks.length === 0) return false;
+            for (var ti = 0; ti < tracks.length; ti++) {
+                var tr = tracks[ti];
+                var trLang = getTrackLangCode(tr);
+                if (langOptions.languages.indexOf(trLang) === -1) continue;
+                if (!codecActive || trackMatchesCodecs(tr, selectedCodecs)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         if (!isArray(analysis.codecs) || analysis.codecs.length === 0) {
@@ -822,15 +1089,17 @@
         return false;
     }
 
-    function filterTorrentsByAudioCodecs(rawResults, selectedCodecs, showUnverified) {
+    function filterTorrentsByAudioCodecs(rawResults, selectedCodecs, showUnverified, langOptions) {
         if (!isArray(rawResults)) return [];
-        if (!isAudioFilterActive(selectedCodecs)) return rawResults.slice();
+        var codecActive = isAudioFilterActive(selectedCodecs);
+        var langActive = !!(langOptions && langOptions.enabled && isArray(langOptions.languages) && langOptions.languages.length > 0);
+        if (!codecActive && !langActive) return rawResults.slice();
 
         var out = [];
         for (var i = 0; i < rawResults.length; i++) {
             var item = rawResults[i];
             var analysis = analyzeTorrentElement(item);
-            if (passesAudioFilter(analysis, selectedCodecs, showUnverified)) {
+            if (passesAudioFilter(analysis, selectedCodecs, showUnverified, langOptions)) {
                 out.push(item);
             }
         }
@@ -1462,7 +1731,7 @@
                 if (isHostInBackoff(cand.base)) return;
 
                 var candHost = extractHost(cand.base);
-                // Never hammer the same host twice (even across http vs https), and do not hit public jac.red
+                // Never hammer the same host twice (even across http vs https), and do not hit public jacred.su
                 // if the user's primary parser already returned a JacRed response.
                 var isSamePrimaryHost = !!(primaryHost && candHost && candHost === primaryHost);
                 var skipJackett = alreadyGotJacRedPrimary && (isSamePrimaryHost || cand.label === 'public_jacred');
@@ -1510,7 +1779,7 @@
                 }
 
                 // Optional check of custom self-hosted JacRed Native API /api/v1.0/torrents
-                // Skipped automatically for hosts where /api/v1.0/torrents returned 404 (including public jac.red)
+                // Skipped automatically for hosts where /api/v1.0/torrents returned 404 (including public jacred.su)
                 if (!isNativeApiKnownUnsupported(cand.base) && candHost !== extractHost(NETWORK_CONFIG.DEFAULT_PUBLIC_JACRED)) {
                     var nUrl = buildJacRedNativeQueryUrl(cand.base, cand.key, state.searchParams);
                     var nKey = 'jr1:' + nUrl;
@@ -1569,17 +1838,23 @@
         var raw = (state && isArray(state.rawResults)) ? state.rawResults : [];
         var selected = getSelectedCodecs();
         var showUnverified = getShowUnverified();
-        var filterActive = isAudioFilterActive(selected);
+        var langOptions = getCurrentLangOptions();
+        var codecFilterActive = isAudioFilterActive(selected);
+        var langFilterActive = isLangFilterActive(langOptions);
+        var filterActive = codecFilterActive || langFilterActive;
+        var activeProfile = getActiveDeviceProfile();
 
         var codecCounts = {};
         for (var i = 0; i < CODEC_REGISTRY.length; i++) {
             codecCounts[CODEC_REGISTRY[i].id] = 0;
         }
 
+        var langCounts = { rus: 0, eng: 0 };
         var verified = 0;
         var unverified = 0;
         var passed = 0;
         var hiddenByAudio = 0;
+        var hiddenByLangCoupling = 0;
         var withInfoHash = 0;
         var withDetailsUrl = 0;
         var mixedMultiCodec = 0;
@@ -1612,14 +1887,25 @@
                         unknownCodecHits[uName] = (unknownCodecHits[uName] || 0) + 1;
                     }
                 }
+                // Count verified torrents with a compatible-codec track in RUS / ENG
+                if (passesAudioFilter(an, selected, false, { enabled: true, languages: ['rus'] })) {
+                    langCounts.rus++;
+                }
+                if (passesAudioFilter(an, selected, false, { enabled: true, languages: ['eng'] })) {
+                    langCounts.eng++;
+                }
             } else {
                 unverified++;
             }
 
-            if (passesAudioFilter(an, selected, showUnverified)) {
+            var passesFull = passesAudioFilter(an, selected, showUnverified, langOptions);
+            if (passesFull) {
                 passed++;
             } else {
                 hiddenByAudio++;
+                if (langFilterActive && passesAudioFilter(an, selected, showUnverified, { enabled: false, languages: [] })) {
+                    hiddenByLangCoupling++;
+                }
             }
         }
 
@@ -1630,8 +1916,14 @@
             verifiedPct: raw.length > 0 ? Math.round((verified / raw.length) * 100) : 0,
             passedAudioFilter: passed,
             hiddenByAudio: hiddenByAudio,
+            hiddenByLangCoupling: hiddenByLangCoupling,
             filterActive: filterActive,
+            codecFilterActive: codecFilterActive,
+            langFilterActive: langFilterActive,
+            deviceProfile: activeProfile,
             selectedCodecs: selected,
+            langOptions: langOptions,
+            langCounts: langCounts,
             showUnverified: showUnverified,
             withInfoHash: withInfoHash,
             withDetailsUrl: withDetailsUrl,
@@ -1685,37 +1977,81 @@
         (document.head || document.documentElement).appendChild(style);
     }
 
-    function getAudioFilterSummaryText(selectedOpt, showUnverifiedOpt) {
+    function formatSelectedLangsShort(langOptions) {
+        if (!langOptions || !langOptions.enabled || !isArray(langOptions.languages) || langOptions.languages.length === 0) {
+            return '';
+        }
+        var parts = [];
+        for (var i = 0; i < langOptions.languages.length; i++) {
+            var code = langOptions.languages[i];
+            parts.push(LANGUAGE_MAP[code] ? LANGUAGE_MAP[code].short : code.toUpperCase());
+        }
+        return parts.join('/');
+    }
+
+    function getAudioFilterSummaryText(selectedOpt, showUnverifiedOpt, langOpt) {
         var sel = isArray(selectedOpt) ? selectedOpt : getSelectedCodecs();
         var showUnv = typeof showUnverifiedOpt === 'boolean' ? showUnverifiedOpt : getShowUnverified();
+        var lOpt = langOpt || getCurrentLangOptions();
+        var langShort = formatSelectedLangsShort(lOpt);
+        var profile = getActiveDeviceProfile();
+        var codecActive = isAudioFilterActive(sel);
 
-        if (sel.length === 0) {
+        if (!codecActive && !langShort) {
+            if (sel.length >= CODEC_REGISTRY.length) {
+                return 'Все (фильтр отключён)';
+            }
             return 'Любой (фильтр отключён)';
         }
-        if (sel.length >= CODEC_REGISTRY.length) {
-            return 'Все (фильтр отключён)';
+
+        var parts = [];
+        if (codecActive) {
+            if (profile) {
+                parts.push(profile.short);
+            } else {
+                var shorts = [];
+                for (var i = 0; i < sel.length; i++) {
+                    var def = CODEC_MAP[sel[i]];
+                    shorts.push(def ? def.short : sel[i]);
+                }
+                parts.push(shorts.join(', '));
+            }
         }
-        var shorts = [];
-        for (var i = 0; i < sel.length; i++) {
-            var def = CODEC_MAP[sel[i]];
-            shorts.push(def ? def.short : sel[i]);
+        if (langShort) {
+            parts.push('Язык: ' + langShort);
         }
-        var text = shorts.join(', ');
         if (!showUnv) {
-            text += ' · без непроверенных';
+            parts.push('без непроверенных');
         }
-        return text;
+        return parts.join(' · ');
     }
 
     function getAudioFilterShortPillText() {
         var sel = getSelectedCodecs();
-        if (!isAudioFilterActive(sel)) return '';
-        var shorts = [];
-        for (var i = 0; i < sel.length; i++) {
-            var def = CODEC_MAP[sel[i]];
-            shorts.push(def ? def.short : sel[i]);
+        var lOpt = getCurrentLangOptions();
+        var codecActive = isAudioFilterActive(sel);
+        var langShort = formatSelectedLangsShort(lOpt);
+
+        if (!codecActive && !langShort) return '';
+
+        var profile = getActiveDeviceProfile();
+        var parts = [];
+        if (codecActive) {
+            if (profile) {
+                parts.push(profile.short);
+            } else {
+                var shorts = [];
+                for (var i = 0; i < sel.length; i++) {
+                    var def = CODEC_MAP[sel[i]];
+                    shorts.push(def ? def.short : sel[i]);
+                }
+                parts.push(shorts.join(', '));
+            }
         }
-        return shorts.join(', ');
+        if (langShort) {
+            parts.push(langShort);
+        }
+        return parts.join(' · ');
     }
 
     function updateFilterButtonBadge(inst) {
@@ -1731,9 +2067,9 @@
 
             var existing = trimStr(pill.text());
             if (pill.hasClass('hide') || !existing) {
-                pill.text(shortText('Аудиокодеки: ' + shortCodecs, 30)).removeClass('hide');
+                pill.text(shortText('Аудиокодеки: ' + shortCodecs, 36)).removeClass('hide');
             } else if (existing.indexOf('Аудио') === -1) {
-                pill.text(shortText(existing + ', Аудио: ' + shortCodecs, 38)).removeClass('hide');
+                pill.text(shortText(existing + ', Аудио: ' + shortCodecs, 42)).removeClass('hide');
             }
         } catch (e) {}
     }
@@ -1748,7 +2084,30 @@
 
             var analysis = analyzeTorrentElement(element);
             var selected = getSelectedCodecs();
-            var filterActive = isAudioFilterActive(selected);
+            var langOptions = getCurrentLangOptions();
+            var codecFilterActive = isAudioFilterActive(selected);
+            var langFilterActive = isLangFilterActive(langOptions);
+            var matchedCodecsMap = {};
+
+            if (analysis.status === 'verified' && (codecFilterActive || langFilterActive)) {
+                var tracks = isArray(analysis.tracks) ? analysis.tracks : [];
+                if (langFilterActive && tracks.length > 0) {
+                    for (var ti = 0; ti < tracks.length; ti++) {
+                        var tr = tracks[ti];
+                        if (langOptions.languages.indexOf(getTrackLangCode(tr)) === -1) continue;
+                        var tc = getTrackCodecs(tr);
+                        for (var tci = 0; tci < tc.length; tci++) {
+                            if (!codecFilterActive || selected.indexOf(tc[tci]) !== -1) {
+                                matchedCodecsMap[tc[tci]] = true;
+                            }
+                        }
+                    }
+                } else if (codecFilterActive) {
+                    for (var si = 0; si < selected.length; si++) {
+                        matchedCodecsMap[selected[si]] = true;
+                    }
+                }
+            }
 
             if (analysis.status === 'verified') {
                 if (analysis.codecs.length > 0) {
@@ -1756,7 +2115,7 @@
                         var cid = analysis.codecs[i];
                         var def = CODEC_MAP[cid];
                         var label = def ? def.short : cid.toUpperCase();
-                        var isMatch = filterActive && selected.indexOf(cid) !== -1;
+                        var isMatch = !!matchedCodecsMap[cid];
                         var cls = 'kodek-badge' + (isMatch ? ' kodek-badge--match' : '');
                         ffprobeElem.append('<div class="' + cls + '">' + escapeHtml(label) + '</div>');
                     }
@@ -1780,7 +2139,10 @@
         var analysis = analyzeTorrentElement(element);
         var selected = getSelectedCodecs();
         var showUnv = getShowUnverified();
-        var passed = passesAudioFilter(analysis, selected, showUnv);
+        var langOptions = getCurrentLangOptions();
+        var codecActive = isAudioFilterActive(selected);
+        var langActive = isLangFilterActive(langOptions);
+        var passed = passesAudioFilter(analysis, selected, showUnv, langOptions);
         var rawCtrl = L.Controller && L.Controller.enabled ? L.Controller.enabled().name : 'content';
         var enabledCtrl = (rawCtrl && rawCtrl !== 'select') ? rawCtrl : 'content';
 
@@ -1823,8 +2185,15 @@
                 if (sf) subParts.push(sf);
                 if (titleStr) subParts.push(titleStr);
 
+                var trPassMark = '';
+                if (codecActive || langActive) {
+                    var trCodecOk = !codecActive || trackMatchesCodecs(tr, selected);
+                    var trLangOk = !langActive || langOptions.languages.indexOf(getTrackLangCode(tr)) !== -1;
+                    trPassMark = (trCodecOk && trLangOk) ? '  [✓]' : '  [✕]';
+                }
+
                 items.push({
-                    title: '#' + (i + 1) + '  ' + codecLabels.join(' / '),
+                    title: '#' + (i + 1) + '  ' + codecLabels.join(' / ') + trPassMark,
                     subtitle: subParts.join(' · ') || (tr.rawCodec || tr.rc || ''),
                     noenter: true
                 });
@@ -1948,9 +2317,14 @@
         html += '<div class="kodek-diag__section">';
         html += '<div class="kodek-diag__title">5. Работа фильтра</div>';
         html += row('Режим фильтра', stats.filterActive ? 'Активен (логика ИЛИ / OR)' : 'Отключён (показываются все)', stats.filterActive ? 'kodek-diag__ok' : '');
-        html += row('Выбранные кодеки', getAudioFilterSummaryText(stats.selectedCodecs, stats.showUnverified));
+        html += row('Профиль телевизора', stats.deviceProfile ? stats.deviceProfile.title : 'Выключен (ручной выбор)');
+        html += row('Связка с языком озвучки', stats.langFilterActive ? ('Включена (' + formatSelectedLangsShort(stats.langOptions) + ')') : 'Выключена');
+        html += row('Выбранные кодеки', getAudioFilterSummaryText(stats.selectedCodecs, stats.showUnverified, stats.langOptions));
         html += row('Непроверенные раздачи', stats.showUnverified ? 'Показывать' : 'Скрывать');
         html += row('Проходят аудиофильтр / скрыто', stats.passedAudioFilter + ' / ' + stats.hiddenByAudio);
+        if (stats.langFilterActive) {
+            html += row('Скрыто из-за несовпадения языка на дорожке', String(stats.hiddenByLangCoupling || 0));
+        }
         html += '</div>';
 
         // 6. Cache State
@@ -2068,6 +2442,61 @@
     }
 
     /**
+     * Opens the native Lampa Select submenu for choosing a TV / Device audio codec profile.
+     */
+    function openDeviceProfileSubmenu(inst, state, reopenAudioMenu) {
+        var L = getLampa();
+        if (!L || !L.Select) return;
+
+        var currentId = getDeviceProfileId();
+        var items = [];
+
+        items.push({
+            title: 'Отключить профиль (снять ограничения)',
+            subtitle: 'Отключает пресет телевизора и сбрасывает выбор кодеков',
+            selected: !currentId,
+            noselect: true,
+            kodek_profile_id: 'off',
+            onSelect: function () {
+                applyDeviceProfile('');
+                applyAudioFilterNow(inst, state);
+                if (reopenAudioMenu) reopenAudioMenu();
+            }
+        });
+
+        items.push({
+            title: 'Выберите ваш телевизор или устройство',
+            separator: true
+        });
+
+        for (var i = 0; i < DEVICE_PROFILES.length; i++) {
+            (function (prof) {
+                items.push({
+                    title: prof.title,
+                    subtitle: prof.description,
+                    selected: currentId === prof.id,
+                    noselect: true,
+                    kodek_profile_id: prof.id,
+                    onSelect: function () {
+                        applyDeviceProfile(prof.id);
+                        applyAudioFilterNow(inst, state);
+                        if (L.Noty) L.Noty.show('Kodek: применён профиль «' + prof.short + '»');
+                        if (reopenAudioMenu) reopenAudioMenu();
+                    }
+                });
+            })(DEVICE_PROFILES[i]);
+        }
+
+        L.Select.show({
+            title: 'Профиль телевизора',
+            items: items,
+            onBack: function () {
+                if (reopenAudioMenu) reopenAudioMenu();
+            }
+        });
+    }
+
+    /**
      * Opens the native Lampa Select submenu for «Аудиокодеки».
      */
     function openAudioCodecSubmenu(inst, state, reopenParent) {
@@ -2076,20 +2505,153 @@
 
         var selected = getSelectedCodecs();
         var showUnverified = getShowUnverified();
+        var activeProfile = getActiveDeviceProfile();
+        var langEnabled = getLangCouplingEnabled();
+        var selectedLangs = getSelectedLanguages();
         var stats = computeSessionStats(state);
 
         var items = [];
 
-        // Select All action (Scenario 3: selecting all disables filtering)
+        // 1. TV / Device Codec Profile selector
+        items.push({
+            title: 'Телевизор / устройство',
+            separator: true
+        });
+
+        items.push({
+            title: 'Профиль телевизора',
+            subtitle: activeProfile
+                ? (activeProfile.title + ' — ' + activeProfile.description)
+                : 'Выключен (ручной выбор кодеков) · выберите модель ТВ (напр. LG G5 OLED)',
+            noselect: true,
+            kodek_action: 'device_profile',
+            onSelect: function () {
+                openDeviceProfileSubmenu(inst, state, function () {
+                    openAudioCodecSubmenu(inst, state, reopenParent);
+                });
+            }
+        });
+
+        // 2. Toggleable Language + Codec track coupling (RUS / ENG)
+        items.push({
+            title: 'Связка с языком озвучки',
+            separator: true
+        });
+
+        var langCouplingItem = {
+            title: 'Учитывать язык озвучки (связка с кодеком)',
+            subtitle: langEnabled
+                ? ('Включено — подходящий кодек должен быть именно на дорожке ' + (formatSelectedLangsShort({ enabled: true, languages: selectedLangs }) || 'выбранного языка'))
+                : 'Выключено — проверяется только кодек на любой аудиодорожке',
+            checkbox: true,
+            checked: langEnabled,
+            noselect: true,
+            kodek_action: 'lang_coupling',
+            onDraw: function (domEl) {
+                langCouplingDom = domEl;
+            },
+            onCheck: function (itemObj) {
+                var nextEnabled = !!itemObj.checked;
+                setLangCouplingEnabled(nextEnabled);
+                if (nextEnabled) {
+                    var curL = getSelectedLanguages();
+                    for (var s = 0; s < langItemsMeta.length; s++) {
+                        var isOn = curL.indexOf(langItemsMeta[s].id) !== -1;
+                        langItemsMeta[s].item.checked = isOn;
+                        if (langItemsMeta[s].dom) {
+                            langItemsMeta[s].dom.toggleClass('selectbox-item--checked', isOn);
+                        }
+                    }
+                }
+                refreshLangUiState();
+                applyAudioFilterNow(inst, state);
+            }
+        };
+        var langCouplingDom = null;
+        var langItemsMeta = [];
+
+        function refreshLangUiState() {
+            var en = getLangCouplingEnabled();
+            var langs = getSelectedLanguages();
+            langCouplingItem.checked = en;
+            langCouplingItem.subtitle = en
+                ? ('Включено — подходящий кодек должен быть именно на дорожке ' + (formatSelectedLangsShort({ enabled: true, languages: langs }) || 'выбранного языка'))
+                : 'Выключено — проверяется только кодек на любой аудиодорожке';
+            if (langCouplingDom && langCouplingDom.find) {
+                langCouplingDom.toggleClass('selectbox-item--checked', en);
+                langCouplingDom.find('.selectbox-item__subtitle').text(langCouplingItem.subtitle);
+            }
+            for (var m = 0; m < langItemsMeta.length; m++) {
+                var meta = langItemsMeta[m];
+                meta.item.ghost = !en;
+                if (meta.dom && meta.dom.css) {
+                    meta.dom.css('opacity', en ? '' : 0.5);
+                }
+            }
+        }
+
+        items.push(langCouplingItem);
+
+        for (var li = 0; li < SUPPORTED_LANGUAGES.length; li++) {
+            (function (langDef) {
+                var lCount = (stats.langCounts && stats.langCounts[langDef.id]) || 0;
+                var lSub = stats.total > 0
+                    ? ('Раздач с подходящим кодеком на ' + langDef.short + ': ' + lCount + ' из ' + stats.verified)
+                    : ('Требовать совместимый кодек на дорожке ' + langDef.short);
+                var metaEntry = { id: langDef.id, item: null, dom: null };
+                var langItemObj = {
+                    title: langDef.title,
+                    subtitle: lSub,
+                    checkbox: true,
+                    checked: selectedLangs.indexOf(langDef.id) !== -1,
+                    ghost: !langEnabled,
+                    noselect: true,
+                    kodek_lang: langDef.id,
+                    onDraw: function (domEl) {
+                        metaEntry.dom = domEl;
+                    },
+                    onCheck: function (itemObj) {
+                        var curLangs = getSelectedLanguages();
+                        var idx = curLangs.indexOf(langDef.id);
+                        if (itemObj.checked && idx === -1) {
+                            curLangs.push(langDef.id);
+                        } else if (!itemObj.checked && idx !== -1) {
+                            curLangs.splice(idx, 1);
+                        }
+                        setSelectedLanguages(curLangs);
+                        // Auto-enable language coupling when user explicitly turns a language on
+                        if (itemObj.checked && !getLangCouplingEnabled()) {
+                            setLangCouplingEnabled(true);
+                        } else if (curLangs.length === 0 && getLangCouplingEnabled()) {
+                            setLangCouplingEnabled(false);
+                        }
+                        refreshLangUiState();
+                        applyAudioFilterNow(inst, state);
+                    }
+                };
+                metaEntry.item = langItemObj;
+                langItemsMeta.push(metaEntry);
+                items.push(langItemObj);
+            })(SUPPORTED_LANGUAGES[li]);
+        }
+
+        // 3. Individual Audio Codecs (OR)
+        items.push({
+            title: 'Аудиокодеки (логика ИЛИ)',
+            separator: true
+        });
+
+        // Select All action (Scenario 3: selecting all disables codec filtering)
         items.push({
             title: 'Выбрать все',
-            subtitle: 'Выбрать все ' + CODEC_REGISTRY.length + ' кодеков (отключает фильтрацию)',
+            subtitle: 'Выбрать все ' + CODEC_REGISTRY.length + ' кодеков (отключает фильтрацию по кодекам)',
             noselect: true,
             onSelect: function () {
                 var allIds = [];
                 for (var i = 0; i < CODEC_REGISTRY.length; i++) {
                     allIds.push(CODEC_REGISTRY[i].id);
                 }
+                setDeviceProfileId('');
                 setSelectedCodecs(allIds);
                 applyAudioFilterNow(inst, state);
                 openAudioCodecSubmenu(inst, state, reopenParent);
@@ -2099,18 +2661,15 @@
         // Reset Selection action
         items.push({
             title: 'Сбросить выбор',
-            subtitle: 'Снять все отметки и показать все раздачи',
+            subtitle: 'Сбросить профиль ТВ, кодеки и связку с языком (показать все раздачи)',
             noselect: true,
             onSelect: function () {
+                setDeviceProfileId('');
                 setSelectedCodecs([]);
+                setLangCouplingEnabled(false);
                 applyAudioFilterNow(inst, state);
                 openAudioCodecSubmenu(inst, state, reopenParent);
             }
-        });
-
-        items.push({
-            title: 'Аудиокодеки (логика ИЛИ)',
-            separator: true
         });
 
         // Individual codec checkboxes
@@ -2136,6 +2695,8 @@
                         } else if (!itemObj.checked && idx !== -1) {
                             current.splice(idx, 1);
                         }
+                        // Manual codec edit switches away from fixed TV preset to manual selection
+                        setDeviceProfileId('');
                         setSelectedCodecs(current);
                         applyAudioFilterNow(inst, state);
                     }
@@ -2357,7 +2918,9 @@
             activeObj._kodekResetWrapped = true;
             activeObj.onSelect = function (a) {
                 if (a && a.reset) {
+                    setDeviceProfileId('');
                     setSelectedCodecs([]);
+                    setLangCouplingEnabled(false);
                 }
                 return origParentOnSelect.apply(this, arguments);
             };
@@ -2516,7 +3079,8 @@
                         if (state.dataRef && isArray(state.rawResults)) {
                             var selected = getSelectedCodecs();
                             var showUnv = getShowUnverified();
-                            state.dataRef.Results = filterTorrentsByAudioCodecs(state.rawResults, selected, showUnv);
+                            var langOpts = getCurrentLangOptions();
+                            state.dataRef.Results = filterTorrentsByAudioCodecs(state.rawResults, selected, showUnv, langOpts);
                             try {
                                 return origFiltred.apply(inst, arguments);
                             } finally {
@@ -2641,6 +3205,39 @@
             }
             return true;
         },
+        getDeviceProfiles: function () {
+            return DEVICE_PROFILES.slice();
+        },
+        registerDeviceProfile: function (def) {
+            if (!def || !def.id || !def.title || !isArray(def.codecs)) return false;
+            var entry = {
+                id: def.id,
+                title: def.title,
+                short: def.short || def.title,
+                description: def.description || '',
+                codecs: def.codecs.slice()
+            };
+            if (hasOwn(DEVICE_PROFILE_MAP, def.id)) {
+                for (var i = 0; i < DEVICE_PROFILES.length; i++) {
+                    if (DEVICE_PROFILES[i].id === def.id) {
+                        DEVICE_PROFILES[i] = entry;
+                        break;
+                    }
+                }
+            } else {
+                DEVICE_PROFILES.push(entry);
+            }
+            rebuildDeviceProfileMap();
+            return true;
+        },
+        getDeviceProfileId: getDeviceProfileId,
+        getActiveDeviceProfile: getActiveDeviceProfile,
+        applyDeviceProfile: applyDeviceProfile,
+        getLangCouplingEnabled: getLangCouplingEnabled,
+        setLangCouplingEnabled: setLangCouplingEnabled,
+        getSelectedLanguages: getSelectedLanguages,
+        setSelectedLanguages: setSelectedLanguages,
+        normalizeTrackLanguage: normalizeTrackLanguage,
         extractInfoHash: extractInfoHash,
         normalizeDetailsUrl: normalizeDetailsUrl,
         getTorrentIdentifiers: getTorrentIdentifiers,

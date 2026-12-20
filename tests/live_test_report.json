@@ -1,13 +1,15 @@
 {
-  "timestamp": "2026-12-20T01:30:28.208Z",
-  "source": "https://jac.red (v4.5.2, Jackett API /api/v2.0/indexers/all/results)",
+  "timestamp": "2026-12-20T03:16:02.511Z",
+  "source": "JacRed Jackett JSON API (/api/v2.0/indexers/all/results, jacred.su compatible schema)",
   "totals": {
     "torrents": 753,
     "verified": 675,
     "unverified": 78,
     "audioTracks": 2487,
     "dtsOnlyHiddenByAc3Eac3": 21,
-    "mixedDtsAndAc3Preserved": 125
+    "mixedDtsAndAc3Preserved": 125,
+    "lgG5RusPassedStrict": 391,
+    "lgG5RusHiddenTrapCount": 260
   },
   "searches": [
     {
@@ -21,6 +23,9 @@
       "ac3OrEac3WithUnverified": 120,
       "ac3OnlyStrict": 99,
       "dtsCoreOnlyStrict": 28,
+      "lgG5AnyLangStrict": 109,
+      "lgG5RusStrict": 75,
+      "lgG5HiddenByLangCoupling": 34,
       "dtsOnlyHiddenByAc3Eac3": 3,
       "mixedDtsAndAc3Preserved": 28,
       "codecCounts": {
@@ -100,6 +105,9 @@
       "ac3OrEac3WithUnverified": 151,
       "ac3OnlyStrict": 134,
       "dtsCoreOnlyStrict": 1,
+      "lgG5AnyLangStrict": 157,
+      "lgG5RusStrict": 101,
+      "lgG5HiddenByLangCoupling": 56,
       "dtsOnlyHiddenByAc3Eac3": 0,
       "mixedDtsAndAc3Preserved": 2,
       "codecCounts": {
@@ -150,6 +158,9 @@
       "ac3OrEac3WithUnverified": 104,
       "ac3OnlyStrict": 95,
       "dtsCoreOnlyStrict": 7,
+      "lgG5AnyLangStrict": 124,
+      "lgG5RusStrict": 77,
+      "lgG5HiddenByLangCoupling": 47,
       "dtsOnlyHiddenByAc3Eac3": 0,
       "mixedDtsAndAc3Preserved": 28,
       "codecCounts": {
@@ -206,6 +217,9 @@
       "ac3OrEac3WithUnverified": 149,
       "ac3OnlyStrict": 123,
       "dtsCoreOnlyStrict": 27,
+      "lgG5AnyLangStrict": 154,
+      "lgG5RusStrict": 81,
+      "lgG5HiddenByLangCoupling": 73,
       "dtsOnlyHiddenByAc3Eac3": 13,
       "mixedDtsAndAc3Preserved": 35,
       "codecCounts": {
@@ -283,6 +297,9 @@
       "ac3OrEac3WithUnverified": 122,
       "ac3OnlyStrict": 96,
       "dtsCoreOnlyStrict": 18,
+      "lgG5AnyLangStrict": 107,
+      "lgG5RusStrict": 57,
+      "lgG5HiddenByLangCoupling": 50,
       "dtsOnlyHiddenByAc3Eac3": 5,
       "mixedDtsAndAc3Preserved": 32,
       "codecCounts": {

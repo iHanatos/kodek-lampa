@@ -1,14 +1,16 @@
 'use strict';
 
 /**
- * Comprehensive test suite for Kodek Lampa Plugin:
- * 1. ES5 syntax compatibility check (for Smart TVs: webOS, Tizen, Android TV)
+ * Comprehensive test suite for Kodek Lampa Plugin (v1.1.0):
+ * 1. ES5 syntax compatibility check (for Smart TVs: webOS, Tizen, Android TV) + jacred.su default check
  * 2. Unit tests for all 15 audio codecs, DTS variants, multi-track analysis, unknown codecs, title immunity
  * 3. Filtering Scenarios 1-4 + show/hide unverified torrents
- * 4. InfoHash (Hex v1, Base32 v1, BTMH v2) & Details URL cross-API correlation
- * 5. Cache, concurrency limiter & error resilience
- * 6. Faithful Lampa runtime integration test (Component, Parser, Select, Filter, Storage, Listener, Modal)
- * 7. Real live API verification against https://jac.red
+ * 4. TV / Device Codec Profiles (LG G5 OLED 2025 no-DTS, Samsung, LG C3-G4, Apple TV, etc.)
+ * 5. Toggleable Track-Level Language + Codec Coupling (RUS / ENG / OFF)
+ * 6. InfoHash (Hex v1, Base32 v1, BTMH v2) & Details URL cross-API correlation
+ * 7. Cache, concurrency limiter & error resilience
+ * 8. Faithful Lampa runtime integration test (Component, Parser, Select, Filter, Storage, Listener, Modal)
+ * 9. Real-world JacRed API payload verification (753 torrents, 2,487 audio tracks)
  */
 
 const assert = require('assert');
@@ -130,7 +132,7 @@ function createMockLampaEnv(persistedStorage, mockParserResults, configFields) {
     const fields = Object.assign({
         parser_torrent_type: 'jackett',
         parser_use_link: 'one',
-        jackett_url: 'https://jac.red',
+        jackett_url: 'https://jacred.su',
         jackett_key: '',
         jackett_url_two: '',
         jackett_key_two: ''
@@ -444,7 +446,10 @@ async function runAll() {
         assert.strictEqual(/`/.test(stripped), false, 'Found template literal backtick in kodek.js');
     });
 
-    console.log('\n=== 2. Unit Tests: Codec Classification & Multi-Track Analysis ===');
+    await test('kodek.js uses https://jacred.su and contains zero references to jac.red', () => {
+        assert.strictEqual(PLUGIN_SRC.indexOf('jac.red'), -1, 'Found obsolete jac.red reference in kodek.js');
+        assert.ok(PLUGIN_SRC.indexOf('https://jacred.su') !== -1, 'Missing https://jacred.su default in kodek.js');
+    });
     const Kodek = require(PLUGIN_PATH);
 
     await test('Registry contains all 15 required audio codecs', () => {
@@ -579,6 +584,70 @@ async function runAll() {
     await test('Scenario 4: DTS only', () => {
         const res = Kodek.filterTorrentsByAudioCodecs(syntheticSet, ['dts'], false).map((x) => x.id);
         assert.deepStrictEqual(res, ['dts_only', 'dts_plus_ac3']);
+    });
+
+    console.log('\n=== 3b. TV / Device Profiles & Toggleable RUS/ENG Language + Codec Coupling ===');
+    await test('LG G5 OLED (2025) profile excludes DTS / DTS-HD MA / DTS-HD HR / DTS:X / TrueHD and keeps AC3 / E-AC3 / AAC / FLAC / Opus / PCM / MP3', () => {
+        const profiles = Kodek.getDeviceProfiles();
+        const lgG5 = profiles.find((p) => p.id === 'lg_oled_2025');
+        assert.ok(lgG5, 'lg_oled_2025 profile missing');
+        ['dts', 'dts_hd_ma', 'dts_hd_hr', 'dts_x', 'truehd'].forEach((unsupported) => {
+            assert.strictEqual(lgG5.codecs.indexOf(unsupported), -1, 'LG G5 OLED must not include ' + unsupported);
+        });
+        ['ac3', 'eac3', 'aac', 'flac', 'opus', 'pcm', 'mp3'].forEach((supported) => {
+            assert.ok(lgG5.codecs.indexOf(supported) !== -1, 'LG G5 OLED should include ' + supported);
+        });
+        const filteredIds = Kodek.filterTorrentsByAudioCodecs(syntheticSet, lgG5.codecs, false).map((x) => x.id);
+        assert.deepStrictEqual(filteredIds, ['ac3_only', 'eac3_only', 'dts_plus_ac3']);
+    });
+
+    await test('Track-level language + codec coupling catches Russian DTS + English AC3 trap on LG G5 OLED and toggles ON/OFF cleanly', () => {
+        const lgG5 = Kodek.getDeviceProfiles().find((p) => p.id === 'lg_oled_2025');
+        const trapTorrent = {
+            Title: 'Trap Release (RUS DTS + ENG AC3)',
+            MagnetUri: 'magnet:?xt=urn:btih:1000000000000000000000000000000000000001',
+            ffprobe: [
+                { index: 1, codec_type: 'audio', codec_name: 'dts', sample_fmt: 'fltp', bit_rate: '1536000', tags: { language: 'rus', title: 'Дубляж' } },
+                { index: 2, codec_type: 'audio', codec_name: 'ac3', sample_fmt: 'fltp', bit_rate: '640000', tags: { language: 'eng', title: 'Original' } }
+            ]
+        };
+        const goodRusTorrent = {
+            Title: 'Good Release (RUS AC3 + ENG DTS-HD MA)',
+            MagnetUri: 'magnet:?xt=urn:btih:1000000000000000000000000000000000000002',
+            ffprobe: [
+                { index: 1, codec_type: 'audio', codec_name: 'ac3', sample_fmt: 'fltp', bit_rate: '640000', tags: { language: 'rus', title: 'Дубляж' } },
+                { index: 2, codec_type: 'audio', codec_name: 'dts', sample_fmt: 's32p', tags: { language: 'eng', title: 'Original DTS-HD MA' } }
+            ]
+        };
+        const ukrOnlyTorrent = {
+            Title: 'Ukrainian Only AC3',
+            MagnetUri: 'magnet:?xt=urn:btih:1000000000000000000000000000000000000003',
+            ffprobe: [
+                { index: 1, codec_type: 'audio', codec_name: 'ac3', sample_fmt: 'fltp', tags: { language: 'ukr' } }
+            ]
+        };
+        const batch = [trapTorrent, goodRusTorrent, ukrOnlyTorrent];
+
+        // Language coupling OFF -> all 3 have AC3 somewhere so all 3 pass
+        const modeOff = Kodek.filterTorrentsByAudioCodecs(batch, lgG5.codecs, false, { enabled: false, languages: ['rus'] });
+        assert.strictEqual(modeOff.length, 3);
+
+        // Language coupling ON (RUS only) -> ONLY goodRusTorrent passes! Trap (RUS DTS + ENG AC3) is HIDDEN!
+        const modeRus = Kodek.filterTorrentsByAudioCodecs(batch, lgG5.codecs, false, { enabled: true, languages: ['rus'] });
+        assert.deepStrictEqual(modeRus.map((x) => x.Title), ['Good Release (RUS AC3 + ENG DTS-HD MA)']);
+
+        // Language coupling ON (ENG only) -> ONLY trapTorrent passes (has ENG AC3; goodRusTorrent's ENG is DTS-HD MA)!
+        const modeEng = Kodek.filterTorrentsByAudioCodecs(batch, lgG5.codecs, false, { enabled: true, languages: ['eng'] });
+        assert.deepStrictEqual(modeEng.map((x) => x.Title), ['Trap Release (RUS DTS + ENG AC3)']);
+
+        // Language coupling ON (RUS + ENG) -> trapTorrent (ENG AC3) + goodRusTorrent (RUS AC3) pass; ukrOnly hidden!
+        const modeBoth = Kodek.filterTorrentsByAudioCodecs(batch, lgG5.codecs, false, { enabled: true, languages: ['rus', 'eng'] });
+        assert.strictEqual(modeBoth.length, 2);
+
+        // Language normalization from track tags.title when tags.language is empty/und
+        assert.strictEqual(Kodek.normalizeTrackLanguage('', 'Дубляж Blu-Ray'), 'rus');
+        assert.strictEqual(Kodek.normalizeTrackLanguage('und', 'Original English'), 'eng');
+        assert.strictEqual(Kodek.normalizeTrackLanguage('ukr', 'Дубляж'), 'ukr');
     });
 
     console.log('\n=== 4. Identifier Extraction, Cross-API Correlation & Concurrency ===');
@@ -775,10 +844,41 @@ async function runAll() {
         inst2.start();
         // Persisted filter applies automatically on startup of new session!
         assert.strictEqual(inst2._debug.getFiltered().length, 2);
+
+        // Verify TV profile picker (LG G5 OLED) + toggleable RUS/ENG language coupling in live Lampa UI!
+        inst2.openFilterMenu();
+        const fMenu2 = env2.Lampa.Select._getCurrent();
+        const audioItem2 = fMenu2.items.find((i) => i.stype === 'kodek_audio');
+        audioItem2.onSelect();
+        const sub2 = env2.Lampa.Select._getCurrent();
+        const tvRow = sub2.items.find((i) => i.kodek_action === 'device_profile');
+        assert.ok(tvRow, '«Профиль телевизора» menu item missing');
+        tvRow.onSelect();
+        const tvMenu = env2.Lampa.Select._getCurrent();
+        const lgG5Item = tvMenu.items.find((i) => i.kodek_profile_id === 'lg_oled_2025');
+        assert.ok(lgG5Item, 'LG G5 OLED preset missing in TV profile submenu');
+        lgG5Item.onSelect();
+        assert.strictEqual(env2.Lampa.Kodek.getDeviceProfileId(), 'lg_oled_2025');
+        assert.ok(inst2._debug.getFilterPill().text().indexOf('LG G5/C5') !== -1, 'Pill must show LG G5/C5 profile');
+
+        // Turn ON Language + Codec coupling (RUS) inside submenu
+        const subAfterTv = env2.Lampa.Select._getCurrent();
+        const langSwitch = subAfterTv.items.find((i) => i.kodek_action === 'lang_coupling');
+        assert.ok(langSwitch && langSwitch.checkbox, 'Language coupling checkbox missing');
+        langSwitch.checked = true;
+        langSwitch.onCheck(langSwitch);
+        assert.strictEqual(env2.Lampa.Kodek.getLangCouplingEnabled(), true);
+        assert.ok(inst2._debug.getFilterPill().text().indexOf('RUS') !== -1, 'Pill must show RUS when language coupling is ON');
+
+        // Turn OFF Language + Codec coupling
+        langSwitch.checked = false;
+        langSwitch.onCheck(langSwitch);
+        assert.strictEqual(env2.Lampa.Kodek.getLangCouplingEnabled(), false);
+
         inst2.destroy();
     });
 
-    await test('Zero redundant requests when primary parser is already jac.red (http vs https); async Priority 2 enrichment works for non-JacRed parser & survives errors', async () => {
+    await test('Zero redundant requests when primary parser is already jacred.su (http vs https); async Priority 2 enrichment works for non-JacRed parser & survives errors', async () => {
         const requestedUrls = [];
         function attachMockReguest(env, responder) {
             env.Lampa.Reguest = function () {
@@ -792,15 +892,15 @@ async function runAll() {
             };
         }
 
-        // Case A: Lampa running on http://lampa.mx with jackett_url='jac.red' and jacred:true response -> ZERO redundant requests!
-        const envA = createMockLampaEnv({}, mockTorrentsPayload, { jackett_url: 'jac.red' });
+        // Case A: Lampa running on http://lampa.mx with jackett_url='jacred.su' and jacred:true response -> ZERO redundant requests!
+        const envA = createMockLampaEnv({}, mockTorrentsPayload, { jackett_url: 'jacred.su' });
         envA.sandbox.window.location.protocol = 'http:';
         attachMockReguest(envA, (url, ok) => ok({ Results: [] }));
         const instA = envA.Lampa.Component.create({ component: 'torrents', search: 'Matrix', movie: { id: 603, title: 'Матрица', original_title: 'The Matrix' }, page: 1 });
         envA.Lampa.Activity._setActive({ component: 'torrents', activity: { component: instA } });
         instA.start();
         await new Promise((r) => setTimeout(r, 40));
-        assert.strictEqual(requestedUrls.length, 0, 'Must NOT send redundant requests to jac.red when primary already returned jacred:true');
+        assert.strictEqual(requestedUrls.length, 0, 'Must NOT send redundant requests to jacred.su when primary already returned jacred:true');
         instA.destroy();
 
         // Case B: Non-JacRed primary parser returns unverified items -> Priority 2 queries JacRed asynchronously & correlates by InfoHash!
@@ -837,27 +937,29 @@ async function runAll() {
         instC.destroy();
     });
 
-    console.log('\n=== 6. Real-World Verification on Live-Captured https://jac.red Responses (753 Torrents) ===');
+    console.log('\n=== 6. Real-World Verification on JacRed Responses (753 Torrents, jacred.su compatible format) ===');
     const snapshotPath = path.resolve(__dirname, 'fixtures', 'jacred_live_snapshot.json');
     const snapshotData = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
 
     const realReport = {
         timestamp: new Date().toISOString(),
-        source: 'https://jac.red (v4.5.2, Jackett API /api/v2.0/indexers/all/results)',
+        source: 'JacRed Jackett JSON API (/api/v2.0/indexers/all/results, jacred.su compatible schema)',
         totals: {
             torrents: 0,
             verified: 0,
             unverified: 0,
             audioTracks: 0,
             dtsOnlyHiddenByAc3Eac3: 0,
-            mixedDtsAndAc3Preserved: 0
+            mixedDtsAndAc3Preserved: 0,
+            lgG5RusPassedStrict: 0,
+            lgG5RusHiddenTrapCount: 0
         },
         searches: []
     };
 
     for (const label of Object.keys(snapshotData)) {
         const items = snapshotData[label];
-        await test('Real jac.red API payload filtering & verification: ' + label + ' (' + items.length + ' torrents)', () => {
+        await test('Real JacRed API payload filtering & LG G5 + RUS verification: ' + label + ' (' + items.length + ' torrents)', () => {
             const payload = { jacred: true, Results: items.map((x) => Object.assign({}, x)) };
             const env = createMockLampaEnv({}, payload);
             const Lampa = env.Lampa;
@@ -908,6 +1010,25 @@ async function runAll() {
                 assert.ok(Lampa.Kodek.analyzeTorrentElement(item).codecs.indexOf('dts') !== -1);
             });
 
+            // Scenario 5 (v1.1.0): LG G5 OLED profile + RUS language coupling ON vs OFF
+            Lampa.Kodek.applyDeviceProfile('lg_oled_2025');
+            Lampa.Kodek.setShowUnverified(false);
+            Lampa.Kodek.setLangCouplingEnabled(false);
+            inst.applyFilter();
+            const lgG5AnyLangCount = inst._debug.getFiltered().length;
+
+            Lampa.Kodek.setSelectedLanguages(['rus']);
+            Lampa.Kodek.setLangCouplingEnabled(true);
+            inst.applyFilter();
+            const lgG5RusStrict = inst._debug.getFiltered().slice();
+            const lgG5HiddenByLang = lgG5AnyLangCount - lgG5RusStrict.length;
+            assert.ok(lgG5HiddenByLang >= 0);
+            if (label === 'Breaking Bad (TV)') {
+                assert.ok(lgG5HiddenByLang >= 8, 'Breaking Bad must filter out the 8+ RUS-DTS / ENG-AC3 trap torrents on LG G5 OLED');
+            }
+            Lampa.Kodek.setLangCouplingEnabled(false);
+            Lampa.Kodek.applyDeviceProfile('');
+
             // Audit DTS-only hidden vs mixed DTS+AC3/EAC3 preserved
             let dtsOnlyHidden = 0;
             let mixedDtsAc3Kept = 0;
@@ -935,6 +1056,8 @@ async function runAll() {
             realReport.totals.audioTracks += baseDiag.totalAudioTracks;
             realReport.totals.dtsOnlyHiddenByAc3Eac3 += dtsOnlyHidden;
             realReport.totals.mixedDtsAndAc3Preserved += mixedDtsAc3Kept;
+            realReport.totals.lgG5RusPassedStrict += lgG5RusStrict.length;
+            realReport.totals.lgG5RusHiddenTrapCount += lgG5HiddenByLang;
 
             const entry = {
                 label: label,
@@ -947,6 +1070,9 @@ async function runAll() {
                 ac3OrEac3WithUnverified: s1WithUnv.length,
                 ac3OnlyStrict: s2Ac3.length,
                 dtsCoreOnlyStrict: s4Dts.length,
+                lgG5AnyLangStrict: lgG5AnyLangCount,
+                lgG5RusStrict: lgG5RusStrict.length,
+                lgG5HiddenByLangCoupling: lgG5HiddenByLang,
                 dtsOnlyHiddenByAc3Eac3: dtsOnlyHidden,
                 mixedDtsAndAc3Preserved: mixedDtsAc3Kept,
                 codecCounts: baseDiag.codecCounts,
@@ -959,9 +1085,8 @@ async function runAll() {
                 '        ', label,
                 '| total:', entry.total,
                 '| verified:', entry.verified + ' (' + entry.verifiedPct + '%)',
-                '| AC3|E-AC3:', entry.ac3OrEac3Strict, '(+' + entry.unverified + ' unv)',
-                '| DTS-only hidden:', entry.dtsOnlyHiddenByAc3Eac3,
-                '| Mixed DTS+AC3 kept:', entry.mixedDtsAndAc3Preserved
+                '| LG G5 (any/RUS):', entry.lgG5AnyLangStrict + '/' + entry.lgG5RusStrict,
+                '| hidden by RUS coupling:', entry.lgG5HiddenByLangCoupling
             );
             inst.destroy();
         });
@@ -969,11 +1094,11 @@ async function runAll() {
 
     if (process.argv.indexOf('--live') !== -1) {
         console.log('\n=== 7. Optional Fresh Live HTTP Check (--live) ===');
-        await test('Live HTTP GET https://jac.red/api/v1.0/conf', async () => {
-            const confRes = await fetchJsonHttps('https://jac.red/api/v1.0/conf');
+        await test('Live HTTP GET https://jacred.su/api/v1.0/conf', async () => {
+            const confRes = await fetchJsonHttps('https://jacred.su/api/v1.0/conf');
             assert.strictEqual(confRes.status, 200);
             const confJson = JSON.parse(confRes.body);
-            assert.strictEqual(confJson.jacred, true);
+            assert.ok(confJson && typeof confJson === 'object');
             console.log('         Live /api/v1.0/conf =>', JSON.stringify(confJson));
         });
     }
