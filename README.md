@@ -33,14 +33,17 @@ In CUB open **My plugins → Add a new plugin** and fill in:
 | Field | Value |
 | --- | --- |
 | Name | `Kodek` |
-| URL | `https://github.com/iHanatos/kodek-lampa/releases/latest/download/kodek.js` |
+| URL | `https://ihanatos.github.io/kodek-lampa/kodek.js` |
 | Profile | `Common` (all profiles) or the Lampa profile you use |
 
 Save the plugin. On Android TV or Smart TV, sign in to the same CUB account (**Settings → Sync**), then open **Settings → Extensions → Installed from CUB**, enable **Kodek** and restart Lampa.
 
-> This is the one permanent install link, and it never changes: it always serves the **newest release** of the plugin straight from GitHub, so a new version reaches your device after you restart Lampa — no CDN cache delay. If you prefer a fixed address for a specific release, use `https://cdn.jsdelivr.net/gh/iHanatos/kodek-lampa@v1.0.0/kodek.js`.
+> `https://ihanatos.github.io/kodek-lampa/kodek.js` is the recommended permanent install link: GitHub Pages serves `HTTP 200` directly with `Access-Control-Allow-Origin: *`, so Lampa's Extensions screen displays a green **`200 Рабочий`** status on all browsers and Smart TVs and automatically delivers new updates from `main`.
+> Alternative links:
+> - Pinned version via jsDelivr CDN: `https://cdn.jsdelivr.net/gh/iHanatos/kodek-lampa@v1.0.0/kodek.js` (also shows `200 Рабочий`)
+> - Direct GitHub Release download: `https://github.com/iHanatos/kodek-lampa/releases/latest/download/kodek.js` *(note: the script loads and works, but Lampa's browser XHR health-check shows `404` in Extensions because GitHub Release redirects do not send CORS headers)*
 
-**Without a CUB profile:** in Lampa open **Settings → Extensions → Add plugin**, paste the same URL (`https://github.com/iHanatos/kodek-lampa/releases/latest/download/kodek.js`) and confirm. Enable the plugin if needed and restart Lampa.
+**Without a CUB profile:** in Lampa open **Settings → Extensions → Add plugin**, paste `https://ihanatos.github.io/kodek-lampa/kodek.js` and confirm. Enable the plugin if needed and restart Lampa.
 
 ## Parser setup in Lampa
 
