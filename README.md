@@ -1,7 +1,7 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/language-English-6D4AFF?style=for-the-badge&labelColor=211F36" alt="English (current)"></a>
   <a href="README.ru.md"><img src="https://img.shields.io/badge/language-%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-6B7280?style=for-the-badge&labelColor=211F36" alt="Русский"></a>
-  <img src="https://img.shields.io/badge/version-1.1.0-F48C68?style=for-the-badge&labelColor=211F36" alt="Version 1.1.0">
+  <img src="https://img.shields.io/badge/version-1.2.0-F48C68?style=for-the-badge&labelColor=211F36" alt="Version 1.2.0">
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <strong>Author: Hanatos</strong> · <strong>Version 1.1.0</strong> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/iHanatos/kodek-lampa">GitHub</a>
+  <strong>Author: Hanatos</strong> · <strong>Version 1.2.0</strong> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://github.com/iHanatos/kodek-lampa">GitHub</a>
 </p>
 
 ## Installation via CUB
@@ -40,18 +40,16 @@ Save the plugin. On Android TV or Smart TV, sign in to the same CUB account (**S
 
 > `https://ihanatos.github.io/kodek-lampa/kodek.js` is the recommended permanent install link: GitHub Pages serves `HTTP 200` directly with `Access-Control-Allow-Origin: *`, so Lampa's Extensions screen displays a green **`200 Рабочий`** status on all browsers and Smart TVs and automatically delivers new updates from `main`.
 > Alternative links:
-> - Pinned version via jsDelivr CDN: `https://cdn.jsdelivr.net/gh/iHanatos/kodek-lampa@v1.1.0/kodek.js` (also shows `200 Рабочий`)
+> - Pinned version via jsDelivr CDN: `https://cdn.jsdelivr.net/gh/iHanatos/kodek-lampa@v1.2.0/kodek.js` (also shows `200 Рабочий`)
 > - Direct GitHub Release download: `https://github.com/iHanatos/kodek-lampa/releases/latest/download/kodek.js` *(the script loads and works, though Lampa's browser XHR check displays `404` because GitHub Release redirects do not send CORS headers)*
 
 **Without a CUB profile:** in Lampa open **Settings → Extensions → Add plugin**, paste `https://ihanatos.github.io/kodek-lampa/kodek.js` and confirm. Enable the plugin if needed and restart Lampa.
 
 ## Parser setup in Lampa
 
-Kodek works out of the box with Lampa's native JacRed parser — no separate settings screen is added and no TorrServer settings are modified.
+Kodek **never touches, reads, or modifies Lampa's Settings → Parser** and sends zero requests to hardcoded external parser addresses. It works strictly with whichever torrent parser is already configured in your Lampa (built-in Jackett/JacRed, Prowlarr, TorrServer, or third-party parser plugins) and does not add a separate settings screen or alter TorrServer settings.
 
-Make sure **Settings → Parser** in Lampa is set to:
-- **Parser type:** `Jackett`
-- **URL:** `https://jacred.su` (or `jacred.su`, or your self-hosted JacRed instance with `tracks` / `ffprobe` enabled)
+For instant `ffprobe` audio track detection, simply configure any JacRed-compatible parser you prefer in **Lampa → Settings → Parser** (for example, **Parser type:** `Jackett`, **URL:** `https://jacred.su` or your own JacRed instance with `tracks` / `ffprobe` enabled).
 
 ## Usage
 
@@ -64,7 +62,7 @@ Make sure **Settings → Parser** in Lampa is set to:
    - **15 individual audio codec switches** (with live verified counts), **Выбрать все**, and **Сбросить выбор**.
    - **Показывать непроверенные раздачи** — controls how torrents without `ffprobe` metadata are handled (**ON by default**; turn OFF for strict filtering).
    - **Допроверить непроверенные (TorrServer /ffp)** — optional on-demand header probe via your configured TorrServer (never downloads whole videos, uses `save_to_db: false` and cleans up temporary entries).
-   - **Диагностика Kodek** — opens the built-in diagnostics modal covering JacRed API status, `ffprobe` coverage, cross-API correlation, codec counts, TV profile, language coupling stats, and cache metrics.
+   - **Диагностика Kodek** — opens the built-in diagnostics modal covering active Lampa parser response stats, `ffprobe` coverage, InfoHash/Details URL identifiers, TorrServer `/ffp` status, codec counts, TV profile, language coupling stats, and cache metrics.
 5. **Long-press (hold OK / right-click)** on any torrent card → **Аудиодорожки (Kodek)** to inspect every detected audio track with per-track `[✓]` / `[✕]` compatibility indicators.
 
 ## Built-in TV / Device Profiles
@@ -95,18 +93,16 @@ All 15 codecs can be combined freely (and extended via `Lampa.Kodek.registerCode
 - Torrents lacking `ffprobe` metadata are badged **«Не проверено»** on the card.
 - All preferences (TV profile, codecs, language coupling, unverified mode) persist across Lampa restarts in `Lampa.Storage` and work alongside Lampa's native Quality, Voice, HDR, Dolby Vision, Subtitles, Season, Tracker, Year, 3D filters, and sorting.
 
-## JacRed (`jacred.su`) API architecture & data priority
+## Active Parser & `ffprobe` data priority
 
 Verified against `immisterio/jacred-fdb` source code, `https://jacred.su/connect`, `yumata/lampa-source`, and live `http://lampa.mx/app.min.js`:
 
-- **Recommended public JacRed address:** `https://jacred.su` (with API subdomain `https://api.jacred.su` for personal API keys; according to `https://jacred.su/connect`, standard Lampa Jackett connection works via `https://jacred.su` / `jacred.su`).
-- **Jackett JSON API (`GET /api/v2.0/indexers/{status}/results`):** the standard Lampa endpoint that embeds `ffprobe: ffStream[]` arrays from `TracksDB` directly in each result (`~82–98%` of torrents).
-- **Native API (`GET /api/v1.0/torrents`):** in standard `immisterio/jacred-fdb` (`TorrentQueryService.cs`), `/api/v1.0/torrents` does not include `ffprobe`; Kodek checks it only on custom self-hosted instances and remembers unsupported hosts to avoid extra calls.
+- **Strictly zero-touch on Lampa's Parser settings:** Kodek never calls `Lampa.Storage.field` or `Lampa.Storage.set` on any parser key (`jackett_url`, `jackett_key`, `prowlarr_url`, `parser_torrent_type`, `parser_use_link`, `parser_use`) and never sends background HTTP requests to hardcoded parser URLs. It passively observes responses returned by whichever parser is active in Lampa (even if another parser plugin replaces `Lampa.Parser.get` after Kodek initializes).
+- **JacRed Jackett JSON API (`GET /api/v2.0/indexers/{status}/results`):** when your configured parser is JacRed (e.g., `https://jacred.su` or self-hosted `jacred-fdb`), Lampa's standard torrent search response already embeds `ffprobe: ffStream[]` arrays from `TracksDB` (`~82–98%` of torrents).
 
 **Source priority:**
-1. **Direct `ffprobe` from JacRed Jackett API** (zero extra requests, instant analysis).
-2. **Async secondary JacRed API enrichment** (only when primary search results came from a non-JacRed parser such as Prowlarr/Jackett/TorrServer or a secondary `jackett_url_two` is configured), correlated strictly by **BitTorrent InfoHash** (Hex v1, Base32→Hex, BTMH v2) and normalized tracker `Details` URL — never sends duplicate requests to an already-queried JacRed host.
-3. **Optional TorrServer `/ffp/{hash}/{id}`**: automatic read-only check for torrents already loaded on the user's TorrServer, plus manual on-demand header probing without downloading whole videos.
+1. **Direct `ffprobe` from your active Lampa parser** + compact local LRU cache (capped at 400 entries / 120 KB so Smart TV `localStorage` is never pressured) — zero extra parser requests, instant analysis.
+2. **Optional TorrServer `/ffp/{hash}/{id}`**: automatic read-only check for torrents already loaded on your TorrServer, plus manual on-demand container-header probing (`save_to_db: false`, no full video download).
 
 ## Verification results on real JacRed responses (753 torrents)
 

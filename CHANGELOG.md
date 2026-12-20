@@ -3,6 +3,15 @@
 All notable changes to **Kodek for Lampa** are documented in this file.
 Russian version: [CHANGELOG.ru.md](CHANGELOG.ru.md) · Repository: [iHanatos/kodek-lampa](https://github.com/iHanatos/kodek-lampa)
 
+## [1.2.0] — 2026-12-20
+
+### Changed
+
+- **Zero-touch guarantee on Lampa's Settings → Parser:** completely removed all reads of Lampa parser settings (`jackett_url`, `jackett_key`, `jackett_url_two`, `jackett_key_two`, `parser_torrent_type`, `parser_use_link`), hardcoded external parser URLs, URL rewriting, and background secondary parser HTTP requests from `kodek.js`. Kodek now operates strictly on results returned by whichever parser is configured in your Lampa.
+- **Full compatibility with third-party parser plugins:** passive `Lampa.Parser.get` observation now automatically adapts even if another parser plugin replaces `Lampa.Parser.get` after Kodek initializes, while passing non-torrent calls and error callbacks through untouched.
+- **Smart TV `localStorage` quota protection:** capped the persistent codec cache at 400 entries and 120 KB serialized size so it can never pressure `localStorage` quota or interfere with Lampa's own saved settings on webOS / Tizen TVs.
+- **Cleaned up Diagnostics modal:** Section 1 now reports the active Lampa parser response without reading parser settings or pinging external parser endpoints.
+
 ## [1.1.0] — 2026-12-20
 
 ### Added

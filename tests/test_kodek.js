@@ -1,15 +1,15 @@
 'use strict';
 
 /**
- * Comprehensive test suite for Kodek Lampa Plugin (v1.1.0):
- * 1. ES5 syntax compatibility check (for Smart TVs: webOS, Tizen, Android TV) + jacred.su default check
+ * Comprehensive test suite for Kodek Lampa Plugin (v1.2.0):
+ * 1. ES5 syntax compatibility check (for Smart TVs: webOS, Tizen, Android TV) + zero-touch parser settings audit
  * 2. Unit tests for all 15 audio codecs, DTS variants, multi-track analysis, unknown codecs, title immunity
  * 3. Filtering Scenarios 1-4 + show/hide unverified torrents
  * 4. TV / Device Codec Profiles (LG G5 OLED 2025 no-DTS, Samsung, LG C3-G4, Apple TV, etc.)
  * 5. Toggleable Track-Level Language + Codec Coupling (RUS / ENG / OFF)
  * 6. InfoHash (Hex v1, Base32 v1, BTMH v2) & Details URL cross-API correlation
- * 7. Cache, concurrency limiter & error resilience
- * 8. Faithful Lampa runtime integration test (Component, Parser, Select, Filter, Storage, Listener, Modal)
+ * 7. Cache byte budget, concurrency limiter & error resilience
+ * 8. Faithful Lampa runtime integration test + third-party parser compatibility & zero parser-setting access
  * 9. Real-world JacRed API payload verification (753 torrents, 2,487 audio tracks)
  */
 
@@ -446,9 +446,17 @@ async function runAll() {
         assert.strictEqual(/`/.test(stripped), false, 'Found template literal backtick in kodek.js');
     });
 
-    await test('kodek.js uses https://jacred.su and contains zero references to jac.red', () => {
-        assert.strictEqual(PLUGIN_SRC.indexOf('jac.red'), -1, 'Found obsolete jac.red reference in kodek.js');
-        assert.ok(PLUGIN_SRC.indexOf('https://jacred.su') !== -1, 'Missing https://jacred.su default in kodek.js');
+    await test('kodek.js NEVER reads, writes, or hardcodes Lampa Parser settings or external parser URLs', () => {
+        const forbiddenTokens = [
+            'jackett_url', 'jackett_key', 'jackett_url_two', 'jackett_key_two',
+            'prowlarr_url', 'prowlarr_key', 'prowlarr_url_two', 'prowlarr_key_two',
+            'parser_torrent_type', 'parser_use_link', 'parser_use', 'parse_timeout',
+            'jackett_interview', 'Storage.field', 'jac.red', 'jacred.xyz', 'jacred.su',
+            '/api/v2.0/', '/api/v1.0/'
+        ];
+        forbiddenTokens.forEach((tok) => {
+            assert.strictEqual(PLUGIN_SRC.indexOf(tok), -1, 'Found forbidden parser token in kodek.js: ' + tok);
+        });
     });
     const Kodek = require(PLUGIN_PATH);
 
@@ -878,63 +886,82 @@ async function runAll() {
         inst2.destroy();
     });
 
-    await test('Zero redundant requests when primary parser is already jacred.su (http vs https); async Priority 2 enrichment works for non-JacRed parser & survives errors', async () => {
+    await test('Zero-touch guarantee: never reads/writes Lampa Parser settings, sends 0 parser HTTP requests, and works seamlessly with third-party parser plugins', async () => {
+        const storageWrites = [];
+        const storageFieldCalls = [];
         const requestedUrls = [];
-        function attachMockReguest(env, responder) {
-            env.Lampa.Reguest = function () {
-                this.timeout = function () {};
-                this.clear = function () {};
-                this.native = function (url, ok, err) {
-                    requestedUrls.push(url);
-                    setTimeout(() => responder(url, ok, err), 10);
-                };
-                this.silent = this.native;
-            };
-        }
-
-        // Case A: Lampa running on http://lampa.mx with jackett_url='jacred.su' and jacred:true response -> ZERO redundant requests!
-        const envA = createMockLampaEnv({}, mockTorrentsPayload, { jackett_url: 'jacred.su' });
-        envA.sandbox.window.location.protocol = 'http:';
-        attachMockReguest(envA, (url, ok) => ok({ Results: [] }));
-        const instA = envA.Lampa.Component.create({ component: 'torrents', search: 'Matrix', movie: { id: 603, title: 'Матрица', original_title: 'The Matrix' }, page: 1 });
-        envA.Lampa.Activity._setActive({ component: 'torrents', activity: { component: instA } });
-        instA.start();
-        await new Promise((r) => setTimeout(r, 40));
-        assert.strictEqual(requestedUrls.length, 0, 'Must NOT send redundant requests to jacred.su when primary already returned jacred:true');
-        instA.destroy();
-
-        // Case B: Non-JacRed primary parser returns unverified items -> Priority 2 queries JacRed asynchronously & correlates by InfoHash!
-        const unverifiedPrimary = {
-            Results: [
-                { Title: 'Matrix 4K', Tracker: 'rutor', Seeders: 100, MagnetUri: 'magnet:?xt=urn:btih:3333333333333333333333333333333333333333' },
-                { Title: 'Matrix DTS', Tracker: 'rutracker', Seeders: 80, MagnetUri: 'magnet:?xt=urn:btih:1111111111111111111111111111111111111111' }
-            ]
+        const env = createMockLampaEnv({}, mockTorrentsPayload);
+        const origSet = env.Lampa.Storage.set;
+        env.Lampa.Storage.set = function (k, v) {
+            storageWrites.push(k);
+            return origSet.apply(this, arguments);
         };
-        const envB = createMockLampaEnv({}, unverifiedPrimary, { parser_torrent_type: 'prowlarr', jackett_url: '' });
-        attachMockReguest(envB, (url, ok) => ok(mockTorrentsPayload));
-        envB.Lampa.Kodek.setSelectedCodecs(['eac3']);
-        envB.Lampa.Kodek.setShowUnverified(false);
-        const instB = envB.Lampa.Component.create({ component: 'torrents', search: 'Matrix', movie: { id: 603, title: 'Матрица', original_title: 'The Matrix' }, page: 1 });
-        envB.Lampa.Activity._setActive({ component: 'torrents', activity: { component: instB } });
-        instB.start();
-        assert.strictEqual(instB._debug.getFiltered().length, 0); // Initially both unverified and hidden
-        await new Promise((r) => setTimeout(r, 450)); // Wait for async enrichment + debounced applyFilter()
-        assert.strictEqual(requestedUrls.length, 1);
-        assert.strictEqual(instB._debug.getFiltered().length, 1, 'E-AC3 torrent must appear after async JacRed enrichment');
-        assert.strictEqual(instB._debug.getFiltered()[0].Title, 'Matrix 4K');
-        instB.destroy();
+        env.Lampa.Storage.field = function (k) {
+            storageFieldCalls.push(k);
+            throw new Error('Kodek must never call Lampa.Storage.field(' + k + ')');
+        };
+        env.Lampa.Reguest = function () {
+            this.timeout = function () {};
+            this.clear = function () {};
+            this.native = function (url) { requestedUrls.push(url); };
+            this.silent = this.native;
+        };
 
-        // Case C: Secondary JacRed returns HTTP 503 error -> no crash, graceful fallback!
-        const envC = createMockLampaEnv({}, {
-            Results: [{ Title: 'Offline Test', Tracker: 'rutor', Seeders: 5, MagnetUri: 'magnet:?xt=urn:btih:5555555555555555555555555555555555555555' }]
-        }, { parser_torrent_type: 'prowlarr', jackett_url: '' });
-        attachMockReguest(envC, (url, ok, err) => err({ status: 503 }, 'error'));
-        const instC = envC.Lampa.Component.create({ component: 'torrents', search: 'Offline', movie: { id: 99, title: 'Offline' }, page: 1 });
-        envC.Lampa.Activity._setActive({ component: 'torrents', activity: { component: instC } });
-        instC.start();
-        await new Promise((r) => setTimeout(r, 60));
-        assert.strictEqual(instC._debug.getFiltered().length, 1); // Unverified shown gracefully
-        instC.destroy();
+        // 1. Standard configured parser run + diagnostics + filter toggles
+        const inst = env.Lampa.Component.create({ component: 'torrents', search: 'Matrix', movie: { id: 603, title: 'Матрица', original_title: 'The Matrix' }, page: 1 });
+        env.Lampa.Activity._setActive({ component: 'torrents', activity: { component: inst } });
+        inst.start();
+        env.Lampa.Kodek.setSelectedCodecs(['ac3', 'eac3']);
+        inst.applyFilter();
+        const diag = env.Lampa.Kodek.getDiagnostics();
+        assert.strictEqual(diag.version, '1.2.0');
+        assert.strictEqual(diag.session.total, 4);
+        await new Promise((r) => setTimeout(r, 40));
+
+        assert.strictEqual(storageFieldCalls.length, 0, 'Must NEVER call Lampa.Storage.field');
+        assert.strictEqual(requestedUrls.length, 0, 'Must NEVER fire unsolicited HTTP requests to external parsers');
+        assert.ok(storageWrites.every((k) => k.indexOf('kodek_') === 0), 'Storage.set must ONLY touch kodek_* keys, got: ' + storageWrites.join(', '));
+        inst.destroy();
+
+        // 2. Third-party parser plugin replaces Lampa.Parser.get AFTER Kodek initialized
+        let thirdPartyCalls = 0;
+        let globalSearchArgs = null;
+        env.Lampa.Parser.get = function (params, oncomplete, onerror) {
+            thirdPartyCalls++;
+            if (params && params.from_search) {
+                globalSearchArgs = params;
+                return oncomplete({ Results: [{ Title: 'Global Result' }] });
+            }
+            if (params && params.simulateError) {
+                return onerror('Custom parser error');
+            }
+            return oncomplete({
+                Results: [
+                    { Title: 'Custom Parser AC3', Tracker: 'custom', Seeders: 50, MagnetUri: 'magnet:?xt=urn:btih:6666666666666666666666666666666666666666', ffprobe: [{ codec_type: 'audio', codec_name: 'ac3', channels: 6 }] },
+                    { Title: 'Custom Parser DTS', Tracker: 'custom', Seeders: 40, MagnetUri: 'magnet:?xt=urn:btih:7777777777777777777777777777777777777777', ffprobe: [{ codec_type: 'audio', codec_name: 'dts', sample_fmt: 'fltp', bit_rate: '1536000', channels: 6 }] }
+                ]
+            });
+        };
+
+        env.Lampa.Kodek.setSelectedCodecs(['ac3']);
+        env.Lampa.Kodek.setShowUnverified(false);
+        const inst3 = env.Lampa.Component.create({ component: 'torrents', search: 'Custom', movie: { id: 777, title: 'Custom' }, page: 1 });
+        env.Lampa.Activity._setActive({ component: 'torrents', activity: { component: inst3 } });
+        inst3.start();
+        assert.strictEqual(thirdPartyCalls, 1);
+        assert.strictEqual(inst3._debug.getFiltered().length, 1, 'Must filter results from third-party parser installed after Kodek');
+        assert.strictEqual(inst3._debug.getFiltered()[0].Title, 'Custom Parser AC3');
+        inst3.destroy();
+
+        // Non-torrents call (e.g. Global Search) must pass through untouched
+        let globalResult = null;
+        env.Lampa.Parser.get({ search: 'test', from_search: true }, (d) => { globalResult = d; }, () => {});
+        assert.ok(globalSearchArgs && globalResult && globalResult.Results.length === 1);
+
+        // Error callback from active parser must pass through untouched
+        let capturedErr = '';
+        env.Lampa.Parser.get({ search: 'fail', simulateError: true }, () => {}, (e) => { capturedErr = e; });
+        assert.strictEqual(capturedErr, 'Custom parser error');
     });
 
     console.log('\n=== 6. Real-World Verification on JacRed Responses (753 Torrents, jacred.su compatible format) ===');

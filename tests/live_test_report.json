@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-20T03:16:02.511Z",
+  "timestamp": "2026-12-20T04:28:24.320Z",
   "source": "JacRed Jackett JSON API (/api/v2.0/indexers/all/results, jacred.su compatible schema)",
   "totals": {
     "torrents": 753,

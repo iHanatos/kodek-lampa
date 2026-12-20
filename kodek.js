@@ -9,7 +9,7 @@
     }
 
     var PLUGIN_NAME = 'Kodek';
-    var PLUGIN_VERSION = '1.1.0';
+    var PLUGIN_VERSION = '1.2.0';
     var PLUGIN_COMPONENT = 'kodek';
 
     var STORAGE_KEYS = {
@@ -19,24 +19,22 @@
         LANG_COUPLING: 'kodek_lang_coupling',
         LANG_SELECTED: 'kodek_lang_selected',
         CACHE: 'kodek_codec_cache_v2',
-        DEBUG: 'kodek_debug_mode',
-        NATIVE_API_BLACKLIST: 'kodek_native_api_unsupported_v1'
+        DEBUG: 'kodek_debug_mode'
     };
 
     var CACHE_CONFIG = {
-        MAX_ENTRIES: 1500,
-        VERIFIED_TTL_MS: 14 * 24 * 60 * 60 * 1000,   // 14 days
+        MAX_ENTRIES: 400,
+        MAX_BYTES: 120 * 1024,                      // 120 KB cap to never pressure Smart TV localStorage
+        VERIFIED_TTL_MS: 14 * 24 * 60 * 60 * 1000,  // 14 days
         UNVERIFIED_TTL_MS: 30 * 60 * 1000,          // 30 minutes
         HOST_BACKOFF_MS: 60 * 1000                  // 60 seconds circuit breaker on unreachable host
     };
 
     var NETWORK_CONFIG = {
-        JACRED_TIMEOUT_MS: 9000,
         TORRSERVER_STATUS_TIMEOUT_MS: 4500,
         TORRSERVER_FFP_TIMEOUT_MS: 12000,
         MAX_CONCURRENT_REQUESTS: 2,
-        MAX_MANUAL_PROBE_ITEMS: 10,
-        DEFAULT_PUBLIC_JACRED: 'https://jacred.su'
+        MAX_MANUAL_PROBE_ITEMS: 10
     };
 
     var BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -214,23 +212,6 @@
         text = String(text || '');
         if (!maxLen || text.length <= maxLen) return text;
         return text.slice(0, maxLen - 1) + '…';
-    }
-
-    function normalizeBaseUrl(url) {
-        url = trimStr(url || '');
-        if (!url) return '';
-        url = url.replace('jacred.xyz', 'jacred.su');
-        if (!/^https?:\/\//i.test(url)) {
-            var proto = (typeof window !== 'undefined' && window.location && window.location.protocol === 'https:') ? 'https://' : 'http://';
-            url = proto + url;
-        }
-        return url.replace(/\/+$/, '');
-    }
-
-    function extractHost(url) {
-        if (!url || typeof url !== 'string') return '';
-        var m = url.toLowerCase().match(/^https?:\/\/([^\/?#]+)/);
-        return m ? m[1] : url.toLowerCase().replace(/\/+$/, '');
     }
 
     function parseBitrate(val) {
@@ -421,12 +402,37 @@
         }, 1200);
     }
 
+    function enforceCacheByteBudget() {
+        try {
+            var serialized = JSON.stringify(memoryCache);
+            if (serialized.length <= CACHE_CONFIG.MAX_BYTES) return;
+            var keys = Object.keys(memoryCache);
+            keys.sort(function (a, b) {
+                var ta = (memoryCache[a] && memoryCache[a].t) || 0;
+                var tb = (memoryCache[b] && memoryCache[b].t) || 0;
+                return ta - tb;
+            });
+            var idx = 0;
+            while (idx < keys.length && serialized.length > CACHE_CONFIG.MAX_BYTES) {
+                // Drop oldest 15% per step (at least 1) to converge quickly
+                var step = Math.max(1, Math.floor((keys.length - idx) * 0.15));
+                for (var s = 0; s < step && idx < keys.length; s++, idx++) {
+                    delete memoryCache[keys[idx]];
+                    memoryCacheCount = Math.max(0, memoryCacheCount - 1);
+                    cacheMetrics.evictions++;
+                }
+                serialized = JSON.stringify(memoryCache);
+            }
+        } catch (e) {}
+    }
+
     function flushPersistentCache() {
         if (!cacheDirty) return;
         cacheDirty = false;
         var L = getLampa();
         if (!L || !L.Storage) return;
         try {
+            enforceCacheByteBudget();
             L.Storage.set(STORAGE_KEYS.CACHE, memoryCache, true);
         } catch (e) {
             logEvent('warn', 'Failed to persist codec cache', e && e.message);
@@ -1111,38 +1117,7 @@
     // =========================================================================
 
     var hostBackoffUntil = {};
-    var nativeApiUnsupportedHosts = {};
     var inFlightRequests = {};
-    var recentSecondaryQueries = {};
-    var SECONDARY_QUERY_COOLDOWN_MS = 5 * 60 * 1000;
-
-    function loadNativeApiBlacklist() {
-        var L = getLampa();
-        if (!L || !L.Storage) return;
-        try {
-            var saved = L.Storage.get(STORAGE_KEYS.NATIVE_API_BLACKLIST, '{}');
-            if (saved && typeof saved === 'object') {
-                nativeApiUnsupportedHosts = saved;
-            }
-        } catch (e) {}
-    }
-
-    function markNativeApiUnsupported(baseUrl) {
-        nativeApiUnsupportedHosts[baseUrl] = Date.now();
-        var L = getLampa();
-        if (L && L.Storage) {
-            try {
-                L.Storage.set(STORAGE_KEYS.NATIVE_API_BLACKLIST, nativeApiUnsupportedHosts, true);
-            } catch (e) {}
-        }
-    }
-
-    function isNativeApiKnownUnsupported(baseUrl) {
-        var ts = nativeApiUnsupportedHosts[baseUrl];
-        if (!ts) return false;
-        // Re-check once every 24h in case server was upgraded
-        return (Date.now() - ts) < (24 * 60 * 60 * 1000);
-    }
 
     function isHostInBackoff(baseUrl) {
         var until = hostBackoffUntil[baseUrl] || 0;
@@ -1208,7 +1183,7 @@
      */
     function safeJsonRequest(options, onSuccess, onError) {
         var url = options.url;
-        var timeoutMs = options.timeout || NETWORK_CONFIG.JACRED_TIMEOUT_MS;
+        var timeoutMs = options.timeout || NETWORK_CONFIG.TORRSERVER_FFP_TIMEOUT_MS;
         var postData = options.postData || false;
         var useNative = options.useNative !== false;
         var finished = false;
@@ -1323,62 +1298,9 @@
     }
 
     // =========================================================================
-    // Priority 2 & 3: Async Metadata Enrichers (Secondary JacRed + TorrServer /ffp)
+    // Cross-API Correlation Utility & Optional TorrServer /ffp Probe
+    // (Strictly NEVER reads or modifies Lampa Parser settings or queries external parsers)
     // =========================================================================
-
-    function getConfiguredJacRedCandidates() {
-        var L = getLampa();
-        var list = [];
-        var seen = {};
-
-        function addUrl(rawUrl, key, label) {
-            var base = normalizeBaseUrl(rawUrl);
-            if (!base || seen[base]) return;
-            seen[base] = true;
-            list.push({ base: base, key: key || '', label: label });
-        }
-
-        if (L && L.Storage && L.Storage.field) {
-            var u1 = L.Storage.field('jackett_url');
-            var k1 = L.Storage.field('jackett_key');
-            var u2 = L.Storage.field('jackett_url_two');
-            var k2 = L.Storage.field('jackett_key_two');
-            if (u1) addUrl(u1, k1, 'jackett_url');
-            if (u2) addUrl(u2, k2, 'jackett_url_two');
-        }
-
-        // Public JacRed fallback candidate if user uses Prowlarr/TorrServer/non-JacRed Jackett
-        addUrl(NETWORK_CONFIG.DEFAULT_PUBLIC_JACRED, '', 'public_jacred');
-        return list;
-    }
-
-    function buildJacRedJackettQueryUrl(base, apiKey, searchParams) {
-        var u = base + '/api/v2.0/indexers/all/results?apikey=' + encodeURIComponent(apiKey || '') +
-            '&Query=' + encodeURIComponent((searchParams && searchParams.search) || '');
-
-        var movie = searchParams && searchParams.movie;
-        if (movie && !searchParams.from_search) {
-            if (!searchParams.clarification) {
-                if (movie.title) u += '&title=' + encodeURIComponent(movie.title);
-                if (movie.original_title) u += '&title_original=' + encodeURIComponent(movie.original_title);
-            }
-            var yearStr = String((movie.first_air_date || movie.release_date || '0000')).slice(0, 4);
-            u += '&year=' + encodeURIComponent(yearStr);
-            u += '&is_serial=' + (movie.original_name ? '2' : (searchParams.other ? '0' : '1'));
-        }
-        return u;
-    }
-
-    function buildJacRedNativeQueryUrl(base, apiKey, searchParams) {
-        var q = (searchParams && searchParams.movie && (searchParams.movie.title || searchParams.movie.original_title))
-            || (searchParams && searchParams.search) || '';
-        var u = base + '/api/v1.0/torrents?search=' + encodeURIComponent(q);
-        if (apiKey) u += '&apikey=' + encodeURIComponent(apiKey);
-        if (searchParams && searchParams.movie && searchParams.movie.original_title && searchParams.movie.original_title !== q) {
-            u += '&altname=' + encodeURIComponent(searchParams.movie.original_title);
-        }
-        return u;
-    }
 
     /**
      * Correlates external API items (containing ffprobe) to current rawResults using real identifiers
@@ -1698,8 +1620,8 @@
     }
 
     /**
-     * Runs Priority 2 (Secondary JacRed API) & Priority 3a (Read-only TorrServer /ffp) async enrichment
-     * strictly for torrents that did not already carry ffprobe in Priority 1.
+     * Runs optional read-only TorrServer /ffp enrichment strictly for torrents already present
+     * on the user's TorrServer. Never accesses Lampa's Parser settings or external parser URLs.
      */
     function startAsyncEnrichment(state, onUpdated) {
         if (!state || state.destroyed || !isArray(state.rawResults) || state.rawResults.length === 0) return;
@@ -1712,121 +1634,7 @@
         }
         if (unverifiedCount === 0) return;
 
-        var L = getLampa();
-        var parserType = (L && L.Storage && L.Storage.field) ? L.Storage.field('parser_torrent_type') : 'jackett';
-        var primaryJacRedUrl = '';
-        if (parserType === 'jackett' && L && L.Storage && L.Storage.field) {
-            var useLink = L.Storage.field('parser_use_link') || 'one';
-            if (useLink === 'one') primaryJacRedUrl = normalizeBaseUrl(L.Storage.field('jackett_url'));
-            else if (useLink === 'two') primaryJacRedUrl = normalizeBaseUrl(L.Storage.field('jackett_url_two'));
-        }
-
-        // Priority 2: Secondary JacRed API lookup (only against endpoints NOT already queried as primary with jacred:true)
-        var candidates = getConfiguredJacRedCandidates();
-        var alreadyGotJacRedPrimary = !!state.diag.isJacRedResponse;
-        var primaryHost = extractHost(primaryJacRedUrl);
-
-        for (var c = 0; c < candidates.length; c++) {
-            (function (cand) {
-                if (isHostInBackoff(cand.base)) return;
-
-                var candHost = extractHost(cand.base);
-                // Never hammer the same host twice (even across http vs https), and do not hit public jacred.su
-                // if the user's primary parser already returned a JacRed response.
-                var isSamePrimaryHost = !!(primaryHost && candHost && candHost === primaryHost);
-                var skipJackett = alreadyGotJacRedPrimary && (isSamePrimaryHost || cand.label === 'public_jacred');
-
-                if (!skipJackett) {
-                    var jUrl = buildJacRedJackettQueryUrl(cand.base, cand.key, state.searchParams);
-                    var jKey = 'jr2:' + jUrl;
-                    var lastQueried = recentSecondaryQueries[jKey] || 0;
-                    if (!inFlightRequests[jKey] && (Date.now() - lastQueried) > SECONDARY_QUERY_COOLDOWN_MS) {
-                        inFlightRequests[jKey] = true;
-                        recentSecondaryQueries[jKey] = Date.now();
-                        state.queue.push(function (done) {
-                            if (state.destroyed) {
-                                delete inFlightRequests[jKey];
-                                return done();
-                            }
-                            state.diag.secondaryRequests++;
-                            var t0 = Date.now();
-                            var abortFn = safeJsonRequest({
-                                url: jUrl,
-                                timeout: NETWORK_CONFIG.JACRED_TIMEOUT_MS,
-                                useNative: true
-                            }, function (json) {
-                                delete inFlightRequests[jKey];
-                                state.diag.secondaryLatencyMs = Date.now() - t0;
-                                if (!state.destroyed && json && isArray(json.Results)) {
-                                    var corr = correlateAndApplyExternalFfprobe(state.rawResults, json.Results, 'jacred_secondary');
-                                    state.diag.secondaryMatched += corr.matched;
-                                    state.diag.secondaryUpdated += corr.updated;
-                                    if (corr.updated > 0 && onUpdated) onUpdated();
-                                }
-                                done();
-                            }, function (err) {
-                                delete inFlightRequests[jKey];
-                                state.diag.secondaryErrors++;
-                                state.diag.lastError = cand.base + ': ' + (err && err.message || 'error');
-                                if (err && (err.status === 0 || err.status >= 500 || err.isTimeout)) {
-                                    setHostBackoff(cand.base);
-                                }
-                                done();
-                            });
-                            state.aborts.push(abortFn);
-                        });
-                    }
-                }
-
-                // Optional check of custom self-hosted JacRed Native API /api/v1.0/torrents
-                // Skipped automatically for hosts where /api/v1.0/torrents returned 404 (including public jacred.su)
-                if (!isNativeApiKnownUnsupported(cand.base) && candHost !== extractHost(NETWORK_CONFIG.DEFAULT_PUBLIC_JACRED)) {
-                    var nUrl = buildJacRedNativeQueryUrl(cand.base, cand.key, state.searchParams);
-                    var nKey = 'jr1:' + nUrl;
-                    if (!inFlightRequests[nKey]) {
-                        inFlightRequests[nKey] = true;
-                        state.queue.push(function (done) {
-                            if (state.destroyed) {
-                                delete inFlightRequests[nKey];
-                                return done();
-                            }
-                            var abortNative = safeJsonRequest({
-                                url: nUrl,
-                                timeout: NETWORK_CONFIG.JACRED_TIMEOUT_MS,
-                                useNative: true
-                            }, function (arr) {
-                                delete inFlightRequests[nKey];
-                                if (!state.destroyed && isArray(arr)) {
-                                    var hasAnyFfprobe = false;
-                                    for (var k = 0; k < arr.length; k++) {
-                                        if (arr[k] && arr[k].ffprobe) { hasAnyFfprobe = true; break; }
-                                    }
-                                    if (hasAnyFfprobe) {
-                                        var corr = correlateAndApplyExternalFfprobe(state.rawResults, arr, 'jacred_v1');
-                                        state.diag.secondaryMatched += corr.matched;
-                                        state.diag.secondaryUpdated += corr.updated;
-                                        if (corr.updated > 0 && onUpdated) onUpdated();
-                                    } else {
-                                        // Native API returns no ffprobe on standard jacred-fdb; cache this fact to avoid redundant requests
-                                        markNativeApiUnsupported(cand.base);
-                                    }
-                                }
-                                done();
-                            }, function (err) {
-                                delete inFlightRequests[nKey];
-                                if (err && (err.status === 404 || err.status === 403 || err.status === 401)) {
-                                    markNativeApiUnsupported(cand.base);
-                                }
-                                done();
-                            });
-                            state.aborts.push(abortNative);
-                        });
-                    }
-                }
-            })(candidates[c]);
-        }
-
-        // Priority 3a: Read-only TorrServer /ffp check for torrents already loaded in user's TorrServer
+        // Read-only TorrServer /ffp check for torrents already loaded in user's TorrServer
         runReadOnlyTorrServerEnrichment(state, onUpdated);
     }
 
@@ -2233,14 +2041,10 @@
         });
     }
 
-    function buildDiagnosticsHtml(state, liveCheckResult) {
-        var L = getLampa();
+    function buildDiagnosticsHtml(state) {
         var stats = computeSessionStats(state);
         var cache = getCacheStats();
         var diag = (state && state.diag) ? state.diag : {};
-        var parserType = (L && L.Storage && L.Storage.field) ? L.Storage.field('parser_torrent_type') : 'unknown';
-        var jUrl1 = (L && L.Storage && L.Storage.field) ? normalizeBaseUrl(L.Storage.field('jackett_url')) : '';
-        var jUrl2 = (L && L.Storage && L.Storage.field) ? normalizeBaseUrl(L.Storage.field('jackett_url_two')) : '';
         var tsUrl = getTorrServerBaseUrl();
 
         function row(label, val, cls) {
@@ -2252,20 +2056,12 @@
 
         var html = '<div class="kodek-diag">';
 
-        // 1. JacRed Results
+        // 1. Active Lampa Parser Results (Kodek never reads or changes Lampa parser settings)
         html += '<div class="kodek-diag__section">';
-        html += '<div class="kodek-diag__title">1. Получение результатов JacRed</div>';
-        html += row('Тип парсера Lampa', parserType);
-        html += row('Основной URL парсера', jUrl1 || 'не задан');
-        if (jUrl2) html += row('Дополнительный URL', jUrl2);
-        html += row('Ответ с флагом jacred:true', diag.isJacRedResponse ? 'Да' : 'Нет / сторонний парсер', diag.isJacRedResponse ? 'kodek-diag__ok' : 'kodek-diag__warn');
+        html += '<div class="kodek-diag__title">1. Активный парсер Lampa</div>';
+        html += row('Настройки парсера Lampa', 'Не используются и не изменяются плагином', 'kodek-diag__ok');
+        html += row('Формат ответа парсера', diag.isJacRedResponse ? 'JacRed (флаг jacred:true)' : 'Стандартный ответ парсера', diag.isJacRedResponse ? 'kodek-diag__ok' : 'kodek-diag__warn');
         html += row('Всего раздач в текущем поиске', String(stats.total));
-        if (liveCheckResult) {
-            html += row('Live-проверка JacRed', liveCheckResult.summary, liveCheckResult.ok ? 'kodek-diag__ok' : 'kodek-diag__err');
-        }
-        if (diag.lastError) {
-            html += row('Последняя ошибка API', diag.lastError, 'kodek-diag__err');
-        }
         html += '</div>';
 
         // 2. Audio Track Metadata Availability
@@ -2285,13 +2081,11 @@
         }
         html += '</div>';
 
-        // 3. Cross-API Correlation
+        // 3. Identifiers & Optional TorrServer /ffp
         html += '<div class="kodek-diag__section">';
-        html += '<div class="kodek-diag__title">3. Сопоставление раздач между API</div>';
+        html += '<div class="kodek-diag__title">3. Идентификаторы раздач и TorrServer /ffp</div>';
         html += row('Раздачи с BitTorrent InfoHash (BTIH)', stats.withInfoHash + ' / ' + stats.total);
         html += row('Раздачи с Details URL трекера', stats.withDetailsUrl + ' / ' + stats.total);
-        html += row('Доп. запросов к JacRed API', String(diag.secondaryRequests || 0));
-        html += row('Сопоставлено / обогащено через доп. API', (diag.secondaryMatched || 0) + ' / ' + (diag.secondaryUpdated || 0));
         html += row('TorrServer /ffp', tsUrl ? (diag.torrserverFfpAvailable ? 'доступен (обогащено: ' + (diag.torrserverEnriched || 0) + ')' : 'настроен (' + tsUrl + ')') : 'не настроен');
         html += '</div>';
 
@@ -2340,14 +2134,14 @@
         return html;
     }
 
-    function openDiagnosticsModal(inst, state, onClose, liveCheckResult) {
+    function openDiagnosticsModal(inst, state, onClose) {
         var L = getLampa();
         if (!L || !L.Modal) {
             if (onClose) onClose();
             return;
         }
 
-        var html = $(buildDiagnosticsHtml(state, liveCheckResult));
+        var html = $(buildDiagnosticsHtml(state));
         L.Modal.open({
             title: 'Диагностика Kodek v' + PLUGIN_VERSION,
             size: 'large',
@@ -2357,21 +2151,12 @@
             html: html,
             buttons: [
                 {
-                    name: 'Проверить JacRed API',
-                    onSelect: function () {
-                        L.Modal.close();
-                        runLiveJacRedHealthCheck(function (checkRes) {
-                            openDiagnosticsModal(inst, state, onClose, checkRes);
-                        });
-                    }
-                },
-                {
                     name: 'Очистить кеш',
                     onSelect: function () {
                         clearCodecCache();
                         if (L.Noty) L.Noty.show('Kodek: кеш аудиокодеков очищен');
                         L.Modal.close();
-                        openDiagnosticsModal(inst, state, onClose, liveCheckResult);
+                        openDiagnosticsModal(inst, state, onClose);
                     }
                 },
                 {
@@ -2379,7 +2164,7 @@
                     onSelect: function () {
                         setDebugEnabled(!isDebugEnabled());
                         L.Modal.close();
-                        openDiagnosticsModal(inst, state, onClose, liveCheckResult);
+                        openDiagnosticsModal(inst, state, onClose);
                     }
                 },
                 {
@@ -2394,36 +2179,6 @@
                 L.Modal.close();
                 if (onClose) onClose();
             }
-        });
-    }
-
-    function runLiveJacRedHealthCheck(callback) {
-        var candidates = getConfiguredJacRedCandidates();
-        var target = candidates.length > 0 ? candidates[0] : { base: NETWORK_CONFIG.DEFAULT_PUBLIC_JACRED, key: '' };
-        var t0 = Date.now();
-
-        safeJsonRequest({
-            url: target.base + '/api/v1.0/conf',
-            timeout: 7000,
-            useNative: true
-        }, function (conf) {
-            var ms = Date.now() - t0;
-            var ver = (conf && conf.version) ? ('v' + conf.version) : 'OK';
-            callback({
-                ok: true,
-                host: target.base,
-                latencyMs: ms,
-                conf: conf,
-                summary: target.base + ' — ' + ver + ' (' + ms + ' мс)'
-            });
-        }, function (err) {
-            var ms = Date.now() - t0;
-            callback({
-                ok: false,
-                host: target.base,
-                latencyMs: ms,
-                summary: target.base + ' — ошибка: ' + (err && err.message || 'нет ответа') + ' (' + ms + ' мс)'
-            });
         });
     }
 
@@ -2750,7 +2505,7 @@
 
         items.push({
             title: 'Диагностика Kodek',
-            subtitle: 'JacRed API · ffprobe (' + stats.verified + '/' + stats.total + ') · кеш (' + getCacheStats().total + ')',
+            subtitle: 'Активный парсер · ffprobe (' + stats.verified + '/' + stats.total + ') · кеш (' + getCacheStats().total + ')',
             noselect: true,
             onSelect: function () {
                 openDiagnosticsModal(inst, state, function () {
@@ -2977,12 +2732,42 @@
             isJacRed: !!data.jacred
         });
 
-        // Priority 2 & 3a: Kick off non-blocking background enrichment for any unverified items
+        // Optional non-blocking read-only TorrServer /ffp enrichment for unverified items
         if (verifiedCount < state.rawResults.length) {
             startAsyncEnrichment(state, function () {
                 scheduleAsyncFilterRefresh(inst, state);
             });
         }
+    }
+
+    /**
+     * Attaches a strictly passive, read-only observer to whichever Lampa.Parser.get is currently active.
+     * Never modifies Lampa Parser settings, request parameters, URLs, or error callbacks, and stays
+     * compatible even if a third-party parser plugin replaces Lampa.Parser.get after Kodek initializes.
+     */
+    function ensureParserObserver(L) {
+        if (!L || !L.Parser || typeof L.Parser.get !== 'function') return;
+        if (L.Parser.get._kodekObserver) return;
+
+        var origParserGet = L.Parser.get;
+        var observedGet = function (params, oncomplete, onerror) {
+            var binding = takePendingBinding(params);
+            if (!binding) {
+                return origParserGet.apply(this, arguments);
+            }
+            return origParserGet.call(this, params, function (data) {
+                if (data && isArray(data.Results)) {
+                    try {
+                        onTorrentResultsArrived(binding.inst, binding.state, params, data);
+                    } catch (e) {
+                        logEvent('error', 'Error analyzing torrent results', e && e.message);
+                    }
+                }
+                if (oncomplete) oncomplete(data);
+            }, onerror);
+        };
+        observedGet._kodekObserver = true;
+        L.Parser.get = observedGet;
     }
 
     function installHooks() {
@@ -2993,27 +2778,10 @@
         }
 
         loadPersistentCache();
-        loadNativeApiBlacklist();
         injectStyles();
 
-        // 1. Wrap Lampa.Parser.get (non-destructive observer; never replaces JacRed parser!)
-        if (!L.Parser._kodekWrapped && typeof L.Parser.get === 'function') {
-            var origParserGet = L.Parser.get;
-            L.Parser._kodekWrapped = true;
-            L.Parser.get = function (params, oncomplete, onerror) {
-                var binding = takePendingBinding(params);
-                return origParserGet.call(L.Parser, params, function (data) {
-                    if (binding && data && isArray(data.Results)) {
-                        try {
-                            onTorrentResultsArrived(binding.inst, binding.state, params, data);
-                        } catch (e) {
-                            logEvent('error', 'Error analyzing torrent results', e && e.message);
-                        }
-                    }
-                    if (oncomplete) oncomplete(data);
-                }, onerror);
-            };
-        }
+        // 1. Passively observe Lampa.Parser.get without touching parser settings or replacing the parser
+        ensureParserObserver(L);
 
         // 2. Wrap Lampa's native 'torrents' component without replacing or duplicating its logic
         var OrigTorrents = L.Component.get('torrents');
@@ -3032,24 +2800,19 @@
                     diag: {
                         isJacRedResponse: false,
                         totalReceived: 0,
-                        secondaryRequests: 0,
-                        secondaryMatched: 0,
-                        secondaryUpdated: 0,
-                        secondaryErrors: 0,
-                        secondaryLatencyMs: 0,
                         torrserverChecked: false,
                         torrserverFfpAvailable: false,
-                        torrserverEnriched: 0,
-                        lastError: ''
+                        torrserverEnriched: 0
                     }
                 };
 
                 registerInstanceState(inst, state);
 
-                // Wrap parse() to bind this component instance to its Parser.get(object) request
+                // Wrap parse() to bind this component instance to its active Parser.get(object) request
                 if (typeof inst.parse === 'function') {
                     var origParse = inst.parse;
                     inst.parse = function () {
+                        ensureParserObserver(getLampa());
                         pendingBindings.push({ params: object, inst: inst, state: state });
                         if (pendingBindings.length > 20) pendingBindings.shift();
                         return origParse.apply(inst, arguments);
@@ -3168,7 +2931,7 @@
                     type: 'other',
                     version: PLUGIN_VERSION,
                     name: PLUGIN_NAME,
-                    description: 'Фильтрация торрент-раздач JacRed по фактическим аудиокодекам (ffprobe)',
+                    description: 'Фильтрация торрент-раздач по фактическим аудиокодекам (ffprobe)',
                     component: PLUGIN_COMPONENT
                 });
             }
@@ -3256,7 +3019,6 @@
         getCacheStats: getCacheStats,
         clearCache: clearCodecCache,
         createConcurrencyQueue: createConcurrencyQueue,
-        testJacRed: runLiveJacRedHealthCheck,
         getDiagnostics: function () {
             var ctx = getActiveTorrentsContext();
             return {
