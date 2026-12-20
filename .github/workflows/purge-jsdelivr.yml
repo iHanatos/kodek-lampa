@@ -1,0 +1,44 @@
+name: Refresh CDN caches
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Purge jsDelivr caches
+        run: |
+          sleep 3
+          for alias in "@main" "@latest" ""; do
+            for file in kodek.js README.md README.ru.md; do
+              path="/gh/iHanatos/kodek-lampa${alias}/${file}"
+              echo "Purging $path"
+              curl -sS --max-time 30 "https://purge.jsdelivr.net${path}" || true
+              echo
+              sleep 2
+            done
+          done
+
+      - name: Verify the permanent install link
+        run: |
+          version=$(grep -o "PLUGIN_VERSION = '[^']*'" kodek.js | head -n1 | cut -d"'" -f2)
+          echo "Repository version: $version"
+          for i in $(seq 1 10); do
+            body=$(curl -sSL --max-time 30 "https://github.com/iHanatos/kodek-lampa/releases/latest/download/kodek.js")
+            if printf '%s' "$body" | grep -q "PLUGIN_VERSION = '$version'"; then
+              echo "Attempt $i: the release download link serves version $version"
+              exit 0
+            fi
+            echo "Attempt $i: the release download link still serves an older version"
+            sleep 6
+          done
+          echo "::warning::The release download link still serves an older kodek.js; publish the release asset again."

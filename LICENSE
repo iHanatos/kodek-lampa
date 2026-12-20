@@ -1,0 +1,201 @@
+KODEK — ЛИЦЕНЗИЯ НА ИСХОДНЫЙ КОД 1.0
+KODEK SOURCE LICENSE 1.0
+
+Copyright (c) 2026 Hanatos. Все права защищены. / All rights reserved.
+Плагин «Kodek» для Lampa · https://github.com/iHanatos/kodek-lampa
+
+ВАЖНО: это лицензия на исходный код (source-available), а не открытая лицензия
+в смысле Open Source Initiative. Открытый доступ к коду не даёт права копировать,
+изменять и распространять его.
+IMPORTANT: this is a source-available license, not an open-source license as
+defined by the Open Source Initiative. Public access to the code does not grant
+the right to copy, modify or redistribute it.
+
+КРАТКО, БЕЗ ЮРИДИЧЕСКОГО ЯЗЫКА / PLAIN-LANGUAGE SUMMARY
+
+RU:
+- Бесплатно пользоваться плагином можно: поставить его в Lampa на своих
+  устройствах, фильтровать раздачи по аудиокодекам и настраивать список
+  поддерживаемых кодеков под свой телевизор.
+- Код нельзя копировать, изменять, оформлять в форк, модификацию или новую
+  версию и публиковать без письменного разрешения автора. На доработку или на
+  использование кода в своей разработке разрешение нужно запросить заранее.
+- Права на код принадлежат автору — Ханатосу.
+- Плагин не связан с JacRed, Lampa и TorrServer: автор не имеет отношения к этим
+  проектам и не получает от них дохода. Плагин использует только метаданные
+  ffprobe, возвращаемые настроенным пользователем парсером и сервером.
+
+EN:
+- You may use the plugin free of charge: install it in Lampa on your own
+  devices, filter torrent results by audio codecs and adjust codec preferences
+  for your TV or audio setup.
+- You may not copy the code, modify it, turn it into a fork, a mod or a new
+  version and publish it without the author’s written permission. Ask for
+  permission before extending the plugin or reusing its code in your own work.
+- The copyright in the code belongs to the author — Hanatos.
+- The plugin is not affiliated with JacRed, Lampa or TorrServer: the author has
+  no relation to those projects and earns nothing from them. The plugin only
+  reads ffprobe metadata returned by the user's configured parser and server.
+
+=====================================================================
+РУССКИЙ (основной текст)
+=====================================================================
+
+1. ПРЕДМЕТ СОГЛАШЕНИЯ
+
+1.1. Настоящее соглашение регулирует условия использования исходного кода
+плагина «Kodek» для Lampa (далее — «Плагин»), размещённого в репозитории
+https://github.com/iHanatos/kodek-lampa (далее — «Репозиторий»).
+
+1.2. Автором Плагина и единственным правообладателем его исходного кода
+является Ханатос (Hanatos) (далее — «Автор»). Авторские права на Плагин
+принадлежат Автору и охраняются законодательством об авторском праве и
+смежных правах.
+
+2. БЕСПЛАТНОЕ ИСПОЛЬЗОВАНИЕ
+
+2.1. Автор предоставляет безвозмездную, неисключительную, безвозвратную и не
+подлежащую отзыву лицензию на использование Плагина в личных некоммерческих
+целях: установка и запуск в Lampa на личных устройствах, фильтрация раздач по
+аудиокодекам и сохранение собственных настроек фильтра.
+
+2.2. Распространение Плагина в исходном виде (перепостановка готового файла
+kodek.js, зеркалирование официального релиза или ссылки на него) разрешено без
+дополнительного согласования при сохранении настоящего соглашения и указания
+авторства.
+
+3. ЗАПРЕТ НА КОПИРОВАНИЕ, ИЗМЕНЕНИЕ И ПЕРЕИЗДАНИЕ
+
+3.1. Запрещено копировать, воспроизводить, декомпилировать или иным образом
+извлекать исходный код Плагина, вносить в него изменения, создавать
+производные работы, форки, модификации или новые версии (в том числе на основе
+кода Плагина), публиковать их либо распространять — без предварительного
+письменного разрешения Автора.
+
+3.2. Лицо, желающее доработать Плагин или использовать написанный им код в
+собственной разработке, обязано заранее обратиться к Автору за письменным
+разрешением. Разрешение предоставляется в индивидуальном порядке; молчание или
+отсутствие ответа не считается разрешением.
+
+3.3. Автор вправе предоставить письменное разрешение на использование кода
+Плагина на условиях, которые сочтёт нужными, в том числе с указанием
+авторства и срока действия.
+
+4. ОТСУТСТВИЕ ГАРАНТИЙ
+
+4.1. Плагин предоставляется «как есть» (as is), без гарантий работоспособности,
+пригодности для конкретных целей и отсутствия ошибок. Автор не несёт
+ответственности за убытки, возникшие в результате использования или
+невозможности использования Плагина, включая потерю данных, недоступность
+сервисов JacRed, Lampa и TorrServer, а также любые косвенные убытки.
+
+5. ДИСКЛЕЙМЕР: ОТНОШЕНИЕ К JACRED, LAMPA И TORRSERVER
+
+5.1. Плагин не связан с Lampa, JacRed, TorrServer и их правообладателями.
+Автор не является работником, партнёром, представителем или агентом этих
+проектов, не имеет с ними договорных отношений и не получает от них дохода,
+вознаграждения или иных выплат.
+
+5.2. Наименования «Kodek», «Lampa», «JacRed», «TorrServer», «Dolby», «DTS» и
+иные названия используются исключительно для описания совместимости и форматов
+аудиопотоков. Права на товарные знаки, названия и оформление принадлежат их
+правообладателям.
+
+5.3. Плагин не распространяет, не индексирует и не хранит медиаконтент или
+торрент-файлы, не запрашивает и не передаёт персональные данные пользователей.
+Все настройки и локальный кэш кодеков хранятся исключительно на устройстве
+пользователя.
+
+6. ИЗМЕНЕНИЕ СОГЛАШЕНИЯ
+
+6.1. Автор вправе изменять настоящее соглашение. Новая редакция действует с
+момента публикации в Репозитории и распространяется на все последующие
+использования Плагина.
+
+6.2. Плагин, распространяемый в составе настоящего соглашения, распространяется
+в том числе на условиях раздела 5 (дисклеймер) и раздела 3 (запрет на
+копирование и модификацию).
+
+7. КОНТАКТЫ
+
+7.1. Вопросы и запросы на разрешение:
+https://github.com/iHanatos/kodek-lampa/issues
+
+=====================================================================
+ENGLISH (translation, the Russian text above prevails)
+=====================================================================
+
+1. SUBJECT OF THE AGREEMENT
+
+1.1. This agreement governs the terms of use of the source code of the
+“Kodek” plugin for Lampa (the “Plugin”), published in the repository
+https://github.com/iHanatos/kodek-lampa (the “Repository”).
+
+1.2. The author of the Plugin and the sole copyright holder of its source code
+is Hanatos (the “Author”). Copyright in the Plugin belongs to the Author and is
+protected by copyright and related rights legislation.
+
+2. FREE USE
+
+2.1. The Author grants a free, non-exclusive, irrevocable and non-revocable
+licence to use the Plugin for personal, non-commercial purposes: installing and
+running it in Lampa on personal devices, filtering torrent search results by
+audio codecs, and saving personal filter preferences.
+
+2.2. Redistribution of the Plugin as-is (re-uploading the ready-made kodek.js
+file, mirroring the official release, or linking to it) is allowed without
+additional approval, provided this agreement is kept and authorship is stated.
+
+3. NO COPYING, MODIFICATION OR REDISTRIBUTION
+
+3.1. It is not permitted to copy, reproduce, decompile or otherwise extract the
+source code of the Plugin, to modify it, to create derivative works, forks,
+modifications or new versions (including ones based on the Plugin code), or to
+publish or distribute them without the Author’s prior written permission.
+
+3.2. Anyone who wishes to extend the Plugin or to use the code written for it in
+their own project must ask the Author for written permission in advance.
+Permission is granted case by case; silence or a lack of an answer does not
+count as permission.
+
+3.3. The Author may grant written permission to use the Plugin code on terms
+they consider appropriate, including requirements about attribution and a time
+limit.
+
+4. NO WARRANTY
+
+4.1. The Plugin is provided “as is”, without warranty of fitness,
+merchantability, non-infringement or freedom from errors. The Author is not
+liable for any loss arising from the use of, or inability to use, the Plugin,
+including data loss, the unavailability of JacRed, Lampa or TorrServer
+services, and any indirect loss.
+
+5. DISCLAIMER: RELATION TO JACRED, LAMPA AND TORRSERVER
+
+5.1. The Plugin is not affiliated with Lampa, JacRed, TorrServer or their
+rights holders. The Author is not an employee, partner, representative or agent
+of those projects, has no contractual relations with them, and receives no
+income, payment or other remuneration from them.
+
+5.2. The names “Kodek”, “Lampa”, “JacRed”, “TorrServer”, “Dolby”, “DTS” and
+other names are used solely to describe compatibility and audio stream formats.
+Rights to trademarks, names and design belong to their respective owners.
+
+5.3. The Plugin does not host, index or distribute media content or torrent
+files, and does not request or transmit any personal user data. All preferences
+and the local codec cache remain strictly on the user’s device.
+
+6. AMENDMENTS
+
+6.1. The Author may amend this agreement. A new revision applies from the
+moment it is published in the Repository and covers all subsequent uses of the
+Plugin.
+
+6.2. The Plugin distributed together with this agreement is distributed under
+the terms of section 5 (disclaimer) and section 3 (no copying or modification)
+as well.
+
+7. CONTACT
+
+7.1. Questions and permission requests:
+https://github.com/iHanatos/kodek-lampa/issues

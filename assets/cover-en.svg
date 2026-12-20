@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="680" viewBox="0 0 1600 680" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="80" y1="36" x2="1492" y2="676" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10121D"/>
+      <stop offset=".54" stop-color="#17172A"/>
+      <stop offset="1" stop-color="#252044"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="1098" y1="80" x2="1550" y2="571" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFB06B" stop-opacity=".75"/>
+      <stop offset=".48" stop-color="#8B6BFF" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#5D6EFF" stop-opacity=".06"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="117" y1="318" x2="360" y2="318" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFC16B"/>
+      <stop offset="1" stop-color="#F48C68"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="920" y1="220" x2="1480" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9BE6C0"/>
+      <stop offset=".5" stop-color="#BCA8FF"/>
+      <stop offset="1" stop-color="#FFC16B"/>
+    </linearGradient>
+    <filter id="blur" x="850" y="30" width="800" height="650" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="68"/>
+    </filter>
+    <filter id="shadow" x="870" y="90" width="660" height="510" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
+      <feOffset dy="20"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="680" rx="34" fill="url(#bg)"/>
+  <circle cx="1260" cy="340" r="245" fill="url(#glow)" opacity=".55" filter="url(#blur)"/>
+
+  <g opacity=".18" stroke="#BDB8E8">
+    <path d="M0 568.5h1600M0 616.5h1600M0 664.5h1600"/>
+    <path d="M944 0v680M1008 0v680M1072 0v680M1136 0v680M1200 0v680M1264 0v680M1328 0v680M1392 0v680M1456 0v680M1520 0v680" opacity=".35"/>
+  </g>
+
+  <g transform="translate(116 106)">
+    <rect width="54" height="54" rx="16" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".15"/>
+    <rect x="13" y="23" width="4" height="10" rx="2" fill="#FFD18A"/>
+    <rect x="20" y="16" width="4" height="24" rx="2" fill="#FFD18A"/>
+    <rect x="27" y="12" width="4" height="32" rx="2" fill="#9BE6C0"/>
+    <rect x="34" y="18" width="4" height="20" rx="2" fill="#BCA8FF"/>
+    <rect x="41" y="24" width="4" height="8" rx="2" fill="#BCA8FF"/>
+  </g>
+
+  <text x="188" y="141" fill="#C8C5DC" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="700" letter-spacing="3.8">LAMPA  ×  JACRED</text>
+
+  <text x="116" y="282" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="86" font-weight="750" letter-spacing="-3.2">Kodek</text>
+  <rect x="119" y="314" width="188" height="5" rx="2.5" fill="url(#accent)"/>
+  <text x="116" y="378" fill="#DDD9EC" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="450">Audio codec filter for Lampa torrents</text>
+  <text x="116" y="417" fill="#DDD9EC" font-family="Inter,Arial,sans-serif" font-size="27" font-weight="450">powered by real ffprobe metadata</text>
+  <text x="116" y="452" fill="#AAA6C0" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="1.1">AUTHOR: HANATOS</text>
+
+  <g transform="translate(116 472)">
+    <rect width="154" height="43" rx="21.5" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".14"/>
+    <circle cx="22" cy="21.5" r="5" fill="#9BE6C0"/>
+    <text x="38" y="27" fill="#F4F1FF" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="650" letter-spacing=".3">15 CODECS</text>
+    <rect x="166" width="184" height="43" rx="21.5" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".14"/>
+    <circle cx="188" cy="21.5" r="5" fill="#FFD18A"/>
+    <text x="204" y="27" fill="#F4F1FF" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="650" letter-spacing=".25">JACRED FFPROBE</text>
+    <rect x="362" width="166" height="43" rx="21.5" fill="#FFFFFF" fill-opacity=".08" stroke="#FFFFFF" stroke-opacity=".14"/>
+    <circle cx="384" cy="21.5" r="5" fill="#BCA8FF"/>
+    <text x="400" y="27" fill="#F4F1FF" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="650" letter-spacing=".25">NATIVE FILTER</text>
+  </g>
+
+  <text x="116" y="600" fill="#9692AC" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="500" letter-spacing="1.3">AC3  ·  E-AC3  ·  AAC  ·  DTS  ·  DTS-HD MA  ·  TRUEHD  ·  FLAC</text>
+
+  <g filter="url(#shadow)">
+    <rect x="920" y="128" width="560" height="414" rx="26" fill="#18192C" fill-opacity=".92" stroke="#FFFFFF" stroke-opacity=".14"/>
+    <text x="960" y="178" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700">Filters  →  Audio Codecs</text>
+    <rect x="960" y="196" width="480" height="1" fill="#FFFFFF" fill-opacity=".1"/>
+
+    <!-- Row 1: AC3 Checked -->
+    <rect x="960" y="218" width="480" height="62" rx="14" fill="#9BE6C0" fill-opacity=".12" stroke="#9BE6C0" stroke-opacity=".45"/>
+    <text x="984" y="255" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="600">AC3 (Dolby Digital)</text>
+    <rect x="1392" y="237" width="26" height="26" rx="7" fill="#9BE6C0"/>
+    <path d="M1399 250l5 5 9-10" stroke="#10121D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Row 2: E-AC3 Checked -->
+    <rect x="960" y="294" width="480" height="62" rx="14" fill="#9BE6C0" fill-opacity=".12" stroke="#9BE6C0" stroke-opacity=".45"/>
+    <text x="984" y="331" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="600">E-AC3 (Dolby Digital Plus)</text>
+    <rect x="1392" y="313" width="26" height="26" rx="7" fill="#9BE6C0"/>
+    <path d="M1399 326l5 5 9-10" stroke="#10121D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Row 3: DTS Unchecked -->
+    <rect x="960" y="370" width="480" height="62" rx="14" fill="#FFFFFF" fill-opacity=".04" stroke="#FFFFFF" stroke-opacity=".1"/>
+    <text x="984" y="407" fill="#AAA6C0" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="500">DTS / DTS-HD MA / DTS:X</text>
+    <rect x="1392" y="389" width="26" height="26" rx="7" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="2"/>
+
+    <!-- Waveform footer -->
+    <g transform="translate(960 458)" fill="url(#wave)" opacity=".85">
+      <rect x="0" y="18" width="8" height="22" rx="4"/>
+      <rect x="20" y="10" width="8" height="38" rx="4"/>
+      <rect x="40" y="4" width="8" height="50" rx="4"/>
+      <rect x="60" y="14" width="8" height="30" rx="4"/>
+      <rect x="80" y="20" width="8" height="18" rx="4"/>
+      <rect x="100" y="8" width="8" height="42" rx="4"/>
+      <rect x="120" y="16" width="8" height="26" rx="4"/>
+      <rect x="140" y="6" width="8" height="46" rx="4"/>
+      <rect x="160" y="18" width="8" height="22" rx="4"/>
+      <rect x="180" y="12" width="8" height="34" rx="4"/>
+    </g>
+    <rect x="1196" y="468" width="244" height="42" rx="21" fill="#211F36" stroke="#FFFFFF" stroke-opacity=".18"/>
+    <circle cx="1220" cy="489" r="5" fill="#9BE6C0"/>
+    <text x="1236" y="495" fill="#E7E3F3" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="600" letter-spacing=".5">OR LOGIC · ALL TRACKS</text>
+  </g>
+</svg>

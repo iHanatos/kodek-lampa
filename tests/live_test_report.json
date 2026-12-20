@@ -1,0 +1,351 @@
+{
+  "timestamp": "2026-12-20T01:30:28.208Z",
+  "source": "https://jac.red (v4.5.2, Jackett API /api/v2.0/indexers/all/results)",
+  "totals": {
+    "torrents": 753,
+    "verified": 675,
+    "unverified": 78,
+    "audioTracks": 2487,
+    "dtsOnlyHiddenByAc3Eac3": 21,
+    "mixedDtsAndAc3Preserved": 125
+  },
+  "searches": [
+    {
+      "label": "Matrix (1999)",
+      "total": 132,
+      "verified": 113,
+      "verifiedPct": 86,
+      "unverified": 19,
+      "totalAudioTracks": 603,
+      "ac3OrEac3Strict": 101,
+      "ac3OrEac3WithUnverified": 120,
+      "ac3OnlyStrict": 99,
+      "dtsCoreOnlyStrict": 28,
+      "dtsOnlyHiddenByAc3Eac3": 3,
+      "mixedDtsAndAc3Preserved": 28,
+      "codecCounts": {
+        "ac3": 99,
+        "eac3": 8,
+        "aac": 5,
+        "aac_lc": 0,
+        "dts": 28,
+        "dts_hd_ma": 11,
+        "dts_hd_hr": 0,
+        "dts_x": 0,
+        "truehd": 18,
+        "flac": 3,
+        "opus": 1,
+        "vorbis": 0,
+        "pcm": 0,
+        "mp3": 2,
+        "mpeg_audio": 1
+      },
+      "dtsOnlyExamples": [
+        {
+          "title": "Матрица (Трилогия) / The Matrix: Trilogy / 1999-2003 / ДБ, СТ / Open Matte / HEVC, Hybrid ",
+          "codecs": [
+            "dts"
+          ]
+        },
+        {
+          "title": "Матрица / The Matrix (1999) WEB-DL | Open Matte",
+          "codecs": [
+            "dts"
+          ]
+        },
+        {
+          "title": "Матрица / The Matrix (1999) BDRip [H.264/1080p] [VO]",
+          "codecs": [
+            "dts",
+            "mp3"
+          ]
+        }
+      ],
+      "mixedExamples": [
+        {
+          "title": "Матрица / The Matrix (Энди Вачовски, Ларри Вачовски / Andy Wachowski, Larry Wachowski) [19",
+          "codecs": [
+            "ac3",
+            "dts"
+          ]
+        },
+        {
+          "title": "Матрица / The Matrix (Энди Вачовски / Andy Wachowski, Ларри Вачовски / Larry Wachowski) [1",
+          "codecs": [
+            "ac3",
+            "dts"
+          ]
+        },
+        {
+          "title": "Матрица / The Matrix (Remastered) / 1999 / ДБ, 3 x ПМ, 3 x ПД, 9 x АП, СТ / Blu-Ray Remux ",
+          "codecs": [
+            "eac3",
+            "dts_hd_ma",
+            "ac3",
+            "dts",
+            "flac",
+            "truehd"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Dune Part Two (2024)",
+      "total": 165,
+      "verified": 159,
+      "verifiedPct": 96,
+      "unverified": 6,
+      "totalAudioTracks": 654,
+      "ac3OrEac3Strict": 145,
+      "ac3OrEac3WithUnverified": 151,
+      "ac3OnlyStrict": 134,
+      "dtsCoreOnlyStrict": 1,
+      "dtsOnlyHiddenByAc3Eac3": 0,
+      "mixedDtsAndAc3Preserved": 2,
+      "codecCounts": {
+        "ac3": 134,
+        "eac3": 83,
+        "aac": 22,
+        "aac_lc": 0,
+        "dts": 1,
+        "dts_hd_ma": 1,
+        "dts_hd_hr": 0,
+        "dts_x": 0,
+        "truehd": 18,
+        "flac": 0,
+        "opus": 4,
+        "vorbis": 0,
+        "pcm": 0,
+        "mp3": 1,
+        "mpeg_audio": 0
+      },
+      "dtsOnlyExamples": [],
+      "mixedExamples": [
+        {
+          "title": "Дюна: Часть вторая / Dune: Part Two (2024) BDRip [H.265/1080p] [HDR10, 10-bit]",
+          "codecs": [
+            "eac3",
+            "ac3",
+            "dts"
+          ]
+        },
+        {
+          "title": "Дюна: Часть вторая / Dune: Part Two (2024) BDRemux | от ExKinoRay",
+          "codecs": [
+            "dts_hd_ma",
+            "ac3",
+            "eac3"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Oppenheimer (2023)",
+      "total": 127,
+      "verified": 124,
+      "verifiedPct": 98,
+      "unverified": 3,
+      "totalAudioTracks": 381,
+      "ac3OrEac3Strict": 101,
+      "ac3OrEac3WithUnverified": 104,
+      "ac3OnlyStrict": 95,
+      "dtsCoreOnlyStrict": 7,
+      "dtsOnlyHiddenByAc3Eac3": 0,
+      "mixedDtsAndAc3Preserved": 28,
+      "codecCounts": {
+        "ac3": 95,
+        "eac3": 48,
+        "aac": 15,
+        "aac_lc": 0,
+        "dts": 7,
+        "dts_hd_ma": 21,
+        "dts_hd_hr": 0,
+        "dts_x": 0,
+        "truehd": 1,
+        "flac": 0,
+        "opus": 4,
+        "vorbis": 0,
+        "pcm": 1,
+        "mp3": 6,
+        "mpeg_audio": 0
+      },
+      "dtsOnlyExamples": [],
+      "mixedExamples": [
+        {
+          "title": "Оппенгеймер / Oppenheimer (IMAX) / 2023 / ПМ, СТ / Blu-Ray Remux (1080p) | LineFilm",
+          "codecs": [
+            "ac3",
+            "eac3",
+            "dts_hd_ma"
+          ]
+        },
+        {
+          "title": "Оппенгеймер / Oppenheimer (IMAX) / 2023 / ДБ, СТ / BDRip (1080p) | Дубляж | Red Head Sound",
+          "codecs": [
+            "ac3",
+            "dts"
+          ]
+        },
+        {
+          "title": "Оппенгеймер / Oppenheimer (IMAX) / 2023 / ДБ, СТ / 4K, HEVC, HDR, / BDRip (2160p) | Дубляж",
+          "codecs": [
+            "ac3",
+            "dts_hd_ma"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Breaking Bad (TV)",
+      "total": 193,
+      "verified": 167,
+      "verifiedPct": 87,
+      "unverified": 26,
+      "totalAudioTracks": 495,
+      "ac3OrEac3Strict": 123,
+      "ac3OrEac3WithUnverified": 149,
+      "ac3OnlyStrict": 123,
+      "dtsCoreOnlyStrict": 27,
+      "dtsOnlyHiddenByAc3Eac3": 13,
+      "mixedDtsAndAc3Preserved": 35,
+      "codecCounts": {
+        "ac3": 123,
+        "eac3": 3,
+        "aac": 19,
+        "aac_lc": 0,
+        "dts": 27,
+        "dts_hd_ma": 25,
+        "dts_hd_hr": 0,
+        "dts_x": 0,
+        "truehd": 0,
+        "flac": 0,
+        "opus": 0,
+        "vorbis": 0,
+        "pcm": 0,
+        "mp3": 24,
+        "mpeg_audio": 0
+      },
+      "dtsOnlyExamples": [
+        {
+          "title": "Во все тяжкие / Breaking Bad / Сезон: 2 / Серии: 1-13 (13) (Винс Гиллиган, Адам Бернстайн)",
+          "codecs": [
+            "dts"
+          ]
+        },
+        {
+          "title": "Во все тяжкие / Breaking Bad / Сезон: 1 / Серии: 1-7 (7) (Винс Гиллиган, Адам Бернстайн) [",
+          "codecs": [
+            "dts"
+          ]
+        },
+        {
+          "title": "Во все тяжкие / Breaking Bad / Сезон: 4 / Серии: 1-13 (13) (Винс Гиллиган, Адам Бернстайн)",
+          "codecs": [
+            "dts"
+          ]
+        }
+      ],
+      "mixedExamples": [
+        {
+          "title": "Во все тяжкие / Breaking Bad (2008) BDRip [H.264/1080p] (сезон 1, серии 1-7 из 7) Selena I",
+          "codecs": [
+            "ac3",
+            "dts",
+            "eac3"
+          ]
+        },
+        {
+          "title": "Во все тяжкие / Breaking Bad (2009) BDRip [H.264/1080p] (сезон 2, серии 1-13 из 13) Selena",
+          "codecs": [
+            "ac3",
+            "dts",
+            "eac3"
+          ]
+        },
+        {
+          "title": "Во все тяжкие / Breaking Bad (2010) BDRip [H.264/1080p] (сезон 3, серии 1-13 из 13) Selena",
+          "codecs": [
+            "ac3",
+            "dts",
+            "eac3"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Interstellar (2014)",
+      "total": 136,
+      "verified": 112,
+      "verifiedPct": 82,
+      "unverified": 24,
+      "totalAudioTracks": 354,
+      "ac3OrEac3Strict": 98,
+      "ac3OrEac3WithUnverified": 122,
+      "ac3OnlyStrict": 96,
+      "dtsCoreOnlyStrict": 18,
+      "dtsOnlyHiddenByAc3Eac3": 5,
+      "mixedDtsAndAc3Preserved": 32,
+      "codecCounts": {
+        "ac3": 96,
+        "eac3": 5,
+        "aac": 7,
+        "aac_lc": 0,
+        "dts": 18,
+        "dts_hd_ma": 22,
+        "dts_hd_hr": 0,
+        "dts_x": 1,
+        "truehd": 0,
+        "flac": 0,
+        "opus": 1,
+        "vorbis": 0,
+        "pcm": 1,
+        "mp3": 2,
+        "mpeg_audio": 0
+      },
+      "dtsOnlyExamples": [
+        {
+          "title": "Интерстеллар / Interstellar (IMAX Edition) / 2014 / ДБ / 4K, HEVC, HDR / Blu-Ray Remux (21",
+          "codecs": [
+            "dts_x"
+          ]
+        },
+        {
+          "title": "Интерстеллар / Interstellar (IMAX Edition) / 2014 / ДБ, ПМ, АП (Есарев, Живов, Сербин), ЛО",
+          "codecs": [
+            "dts"
+          ]
+        },
+        {
+          "title": "Интерстеллар / Interstellar (IMAX Edition) / 2014 / ДБ, ПМ, АП (Живов, Сербин, Есарев), СТ",
+          "codecs": [
+            "dts"
+          ]
+        }
+      ],
+      "mixedExamples": [
+        {
+          "title": "Интерстеллар / Interstellar (Кристофер Нолан / Christopher Nolan) [2014, США, Великобритан",
+          "codecs": [
+            "ac3",
+            "dts"
+          ]
+        },
+        {
+          "title": "Интерстеллар / Interstellar (Кристофер Нолан / Christopher Nolan) [2014, США, Великобритан",
+          "codecs": [
+            "ac3",
+            "dts_hd_ma",
+            "dts"
+          ]
+        },
+        {
+          "title": "Интерстеллар / Interstellar (IMAX Edition) / 2014 / 2 x ДБ, ПМ, АП, СТ / 4K, HEVC, HDR, Do",
+          "codecs": [
+            "dts_hd_ma",
+            "ac3"
+          ]
+        }
+      ]
+    }
+  ]
+}
